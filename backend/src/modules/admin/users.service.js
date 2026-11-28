@@ -124,4 +124,21 @@ async function deleteUser(actingAdminId, userId) {
   await prisma.user.delete({ where: { id: userId } });
 }
 
-module.exports = { listUsers, createUser, setActive, changeRole, deleteUser };
+/** Name, email and contact details. A taken email is refused. */
+async function updateUser(userId, changes) {
+  await loadUser(userId);
+  try {
+    return await prisma.user.update({ where: { id: userId }, data: changes, select: USER_SELECT });
+  } catch (e) {
+    if (e.code === 'P2002') throw new HttpError(409, 'An account with this email already exists', 'EMAIL_TAKEN');
+    throw e;
+  }
+}
+
+/** Sets a new password (hashed like every other password). Existing sessions stay valid. */
+async function setPassword(userId, password) {
+  await loadUser(userId);
+  await prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(password, bcryptRounds) } });
+}
+
+module.exports = { listUsers, createUser, setActive, changeRole, deleteUser, updateUser, setPassword };

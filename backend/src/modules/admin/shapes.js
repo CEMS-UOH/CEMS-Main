@@ -1,12 +1,14 @@
 // The public shapes admin queries select through, for FR-17..FR-19, FR-21, FR-22.
 // See API.md for the JSON contract.
 const { PUBLIC_USER_FIELDS } = require('../../lib/userFields');
+const { withDisplayCategory } = require('../../lib/eventCategory');
+const { FILE_SELECT } = require('../../lib/eventFiles');
 
 // Reused as-is: passwordHash is absent by construction, so it can never leak here either.
 const USER_SELECT = PUBLIC_USER_FIELDS;
 
 const VENUE_SELECT = { id: true, name: true, building: true, location: true, capacity: true };
-const CATEGORY_SELECT = { id: true, name: true, description: true };
+const CATEGORY_SELECT = { id: true, name: true, description: true, isOther: true };
 
 // Admin sees every event regardless of status, plus who organizes it and how to reach them
 // (their own module-local concern - the attendee API deliberately never exposes an
@@ -21,7 +23,10 @@ const EVENT_SELECT = {
   status: true,
   imageUrl: true,
   attachments: true,
+  customCategory: true,
+  rejectionReason: true,
   createdAt: true,
+  files: { select: FILE_SELECT, orderBy: { createdAt: 'asc' } },
   organizer: {
     select: { id: true, fullName: true, email: true, phone: true, organization: true },
   },
@@ -32,7 +37,7 @@ const EVENT_SELECT = {
 
 function toPublicEvent(event) {
   const { _count, ...rest } = event;
-  return { ...rest, confirmedBookings: _count.registrations };
+  return withDisplayCategory({ ...rest, confirmedBookings: _count.registrations });
 }
 
 function toPublicCategory(category) {

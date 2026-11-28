@@ -1,6 +1,7 @@
 // An attendance certificate exists for a booking that was checked in at the door (FR-14) of an
 // approved event. Nothing is stored: the certificate is the booking, read back.
 const prisma = require('../../lib/prisma');
+const { categoryName } = require('../../lib/eventCategory');
 const { HttpError } = require('../../lib/response');
 
 async function getCertificate(id) {
@@ -17,7 +18,8 @@ async function getCertificate(id) {
           status: true,
           startsAt: true,
           endsAt: true,
-          category: { select: { name: true } },
+          customCategory: true,
+          category: { select: { name: true, isOther: true } },
           venue: { select: { name: true } },
           organizer: { select: { fullName: true, organization: true } },
         },
@@ -34,7 +36,7 @@ async function getCertificate(id) {
     id: booking.id,
     attendeeName: booking.user.fullName,
     eventTitle: event.title,
-    category: event.category.name,
+    category: categoryName(event.category, event.customCategory),
     venue: event.venue?.name ?? null,
     startsAt: event.startsAt,
     endsAt: event.endsAt,

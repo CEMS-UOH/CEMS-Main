@@ -103,7 +103,7 @@ describe('POST /admin/events/:id/approve and /reject (FR-17)', () => {
     expect(res.body.data.event.status).toBe('APPROVED');
     expect(prisma.event.updateMany.mock.calls[0][0]).toEqual({
       where: { id: EVENT_ID, status: 'PENDING' },
-      data: { status: 'APPROVED' },
+      data: { status: 'APPROVED', rejectionReason: null },
     });
     const { data } = prisma.notification.create.mock.calls[0][0];
     expect(data).toMatchObject({ userId: 'organizer-1', type: 'EVENT_APPROVED', title: 'AI Workshop' });

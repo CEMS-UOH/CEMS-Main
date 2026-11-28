@@ -6,5 +6,9 @@ router.get('/', controller.list);
 router.post('/:id/approve', controller.approve);
 router.post('/:id/reject', controller.reject);
 router.delete('/:id', controller.remove);
+router.patch('/:id', controller.update);
+router.get('/:id/bookings', controller.bookings);
+router.post('/:id/files', controller.uploadFile);
+router.delete('/:id/files/:fileId', controller.deleteFile);
 
 module.exports = router;

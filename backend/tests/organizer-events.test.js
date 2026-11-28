@@ -342,11 +342,14 @@ describe('PATCH /organizer/events/:id (FR-11)', () => {
     expect(prisma.event.update).not.toHaveBeenCalled();
   });
 
-  it('refuses to edit a REJECTED event with 409', async () => {
+  it('lets the organizer fix a REJECTED request (it stays REJECTED until resubmitted)', async () => {
     prisma.event.findUnique.mockResolvedValueOnce(dbEvent({ status: 'REJECTED' }));
-    const res = await edit({ title: 'x' });
-    expect(res.status).toBe(409);
-    expect(res.body.error.code).toBe('EVENT_NOT_EDITABLE');
+    prisma.registration.count.mockResolvedValueOnce(0);
+    prisma.event.update.mockResolvedValueOnce(dbEvent({ status: 'REJECTED', title: 'Fixed' }));
+    const res = await edit({ title: 'Fixed' });
+    expect(res.status).toBe(200);
+    expect(prisma.event.update.mock.calls[0][0].data).toEqual({ title: 'Fixed' });
+    expect(res.body.data.event.canResubmit).toBe(true);
   });
 
   it('refuses to edit a CANCELLED event with 409', async () => {
