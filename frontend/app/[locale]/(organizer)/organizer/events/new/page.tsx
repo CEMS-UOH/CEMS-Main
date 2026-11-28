@@ -14,7 +14,7 @@ import { TEXT_LINK } from '@/components/styles';
 import PageHeader from '@/components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../../../../_dashboard/ui/States';
 import { bothOk, useApiQuery } from '../../../../_dashboard/lib/useApiQuery';
-import { createEvent, listCategories, listVenues } from '../../../_lib/organizer-api';
+import { createEvent, listCategories, listVenues, organizerFilesApi } from '../../../_lib/organizer-api';
 import { loadRequestLimit } from '../../../_lib/requestLimit';
 import EventForm from '../../../_ui/EventForm';
 
@@ -24,6 +24,8 @@ export default function NewEventPage() {
   const tLimit = useTranslations('Organizer.limit');
 
   const [created, setCreated] = useState(false);
+  // Files that could not be uploaded after the event was created (the event itself is saved).
+  const [failedFiles, setFailedFiles] = useState<string[]>([]);
   // Remounts the form with empty fields for "Create another".
   const [formKey, setFormKey] = useState(0);
 
@@ -47,6 +49,9 @@ export default function NewEventPage() {
         <PageHeader title={t('createTitle')} eyebrow={backLink} />
         <Card className="flex flex-col gap-4">
           <FormMessage kind="success">{t('created')}</FormMessage>
+          {failedFiles.length > 0 ? (
+            <FormMessage kind="error">{t('filesFailed', { names: failedFiles.join('، ') })}</FormMessage>
+          ) : null}
           <div className="flex flex-wrap items-center gap-2">
             <Button href="/organizer">{tNav('backToEvents')}</Button>
             {/* Offered only once we know another request is allowed - for a new organizer
@@ -102,7 +107,9 @@ export default function NewEventPage() {
           venues={reference.data[1].venues}
           submitLabel={t('submitCreate')}
           onSubmit={createEvent}
-          onSuccess={() => {
+          filesApi={organizerFilesApi}
+          onSuccess={({ failedFiles: failed }) => {
+            setFailedFiles(failed);
             setCreated(true);
             limit.reload(); // the request just sent may have used the single slot
           }}

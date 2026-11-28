@@ -159,12 +159,18 @@
     "newEvent": "New event",
     "backToEvents": "Back to my events",
     "statsLabel": "Event totals",
-    "listLabel": "Event list",
+    "listLabel": "My events",
     "stats": {
       "total": "All events",
       "pending": "Awaiting approval",
       "approved": "Approved",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "label": "Your numbers",
+      "upcoming": "Upcoming events",
+      "seats": "Seats booked",
+      "attendance": "Turned up",
+      "rating": "{count, plural, =0 {Average rating} one {Average rating (# rating)} other {Average rating (# ratings)}}",
+      "next": "Next event"
     },
     "emptyTitle": "You have no events yet",
     "emptyBody": "Create your first event. An admin reviews it before attendees can see it.",
@@ -209,8 +215,27 @@
         "capacityVenue": "This venue holds up to {capacity, number}",
         "capacityBooked": "{count, number} seats are already booked",
         "url": "Use links that start with http:// or https://",
-        "attachmentsMax": "Add up to 10 links"
-      }
+        "attachmentsMax": "Add up to 10 links",
+        "customCategory": "Name your category.",
+        "customCategoryLength": "Use 60 characters or fewer."
+      },
+      "sections": {
+        "about": "About the event",
+        "when": "When and where",
+        "category": "Category",
+        "media": "Picture and files"
+      },
+      "categoryHint": "Nothing fits? Choose “Other” and name it.",
+      "otherCategory": "Other (name it)",
+      "customCategory": "Category name",
+      "customCategoryHint": "Shown on the event, e.g. “Art exhibition”. Up to 60 characters.",
+      "mediaHint": "A programme, poster or slides help people decide to come.",
+      "capacityBookedHint": "{count, plural, one {# seat is already booked - seats cannot go below that.} other {# seats are already booked - seats cannot go below that.}}",
+      "uploadingFiles": "Uploading files…",
+      "filesFailed": "The event was saved, but these files could not be uploaded: {names}. Add them again from Edit.",
+      "resubmitted": "Saved and sent to the admin again.",
+      "fixAndResubmit": "Change what the admin asked for, then save to send the request again.",
+      "submitResubmit": "Save and send again"
     },
     "attendeesPage": {
       "title": "Attendees",
@@ -285,6 +310,23 @@
       "emptyTitle": "No ratings yet",
       "emptyNotEnded": "Attendees can rate the event once it ends.",
       "emptyEnded": "No attendee has rated this event yet."
+    },
+    "rejectedTitle": "Why the request was rejected",
+    "noReason": "The admin did not give a reason.",
+    "fixAndResubmit": "Fix and send again",
+    "filesCount": "{count, plural, one {# file} other {# files}}",
+    "messageAttendees": "Message attendees",
+    "message": {
+      "title": "Message attendees",
+      "to": "{count, plural, one {Goes to # person} other {Goes to # people}} holding a seat at “{title}”, as a notification.",
+      "label": "Message",
+      "hint": "{used, number} / {max, number} characters. For example: the hall changed, what to bring.",
+      "close": "Close",
+      "cancel": "Cancel",
+      "send": "Send",
+      "sending": "Sending…",
+      "empty": "Write the message first.",
+      "sent": "{count, plural, one {The message reached # person.} other {The message reached # people.}}"
     }
   },
   "Admin": {
@@ -522,7 +564,25 @@
     "EVENT_NOT_FULL": "Seats are still available - you can book one now.",
     "ALREADY_WAITLISTED": "You are already on the waitlist for this event.",
     "NOT_ON_WAITLIST": "You are not on this waitlist.",
-    "CERTIFICATE_NOT_FOUND": "This certificate does not exist or is no longer valid."
+    "CERTIFICATE_NOT_FOUND": "This certificate does not exist or is no longer valid.",
+    "FILE_TYPE_NOT_ALLOWED": "This kind of file is not allowed. Use PDF, images, Word, PowerPoint or Excel.",
+    "INVALID_FILE": "The file could not be read. Try choosing it again.",
+    "FILE_TOO_LARGE": "The file is too large.",
+    "FILE_LIMIT_REACHED": "This event already has the most files allowed.",
+    "FILE_NOT_FOUND": "That file no longer exists.",
+    "CUSTOM_CATEGORY_REQUIRED": "Name your category when you choose “Other”.",
+    "INVALID_CUSTOM_CATEGORY": "The category name can be at most 60 characters.",
+    "EVENT_NOT_REJECTED": "Only a rejected request can be sent again.",
+    "EVENT_NOT_MESSAGEABLE": "Messages can be sent for an approved event that has not ended.",
+    "NO_ATTENDEES": "Nobody holds a seat yet.",
+    "MESSAGE_LIMIT_REACHED": "You have sent the most messages allowed for this event today.",
+    "REGISTRATION_CLOSED": "Sign-up is closed for now. Try again later.",
+    "INVALID_REASON": "The reason can be at most 500 characters.",
+    "VENUE_NOT_FOUND": "That hall no longer exists.",
+    "VENUE_IN_USE": "Events are held in this hall, so it cannot be deleted.",
+    "VENUE_CAPACITY_BELOW_EVENTS": "An upcoming event in this hall has more seats than that.",
+    "OTHER_CATEGORY_PROTECTED": "The “Other” category cannot be deleted.",
+    "INVALID_SETTING": "One of the settings is not valid."
   },
   "AttendeeNav": {
     "productName": "Smart Campus Event Manager System",
@@ -610,7 +670,8 @@
     "notice": {
       "booked": "Your seat is booked. A confirmation was added to your notifications.",
       "cancelled": "Your booking was cancelled."
-    }
+    },
+    "files": "Files"
   },
   "Booking": {
     "checking": "Checking…",
@@ -891,5 +952,18 @@
     "system": "same as device",
     "light": "light",
     "dark": "dark"
+  },
+  "Files": {
+    "label": "Files",
+    "limits": "{count, number} of {max, number} files · up to {size, number} MB each",
+    "choose": "Choose files",
+    "orDrop": "or drop them here",
+    "types": "PDF, images (PNG, JPG, WEBP), Word, PowerPoint, Excel",
+    "wrongType": "{name}: this kind of file is not allowed.",
+    "tooLarge": "{name} is larger than {max, number} MB.",
+    "tooMany": "An event can have at most {max, number} files.",
+    "pending": "uploads when you save",
+    "uploading": "uploading…",
+    "remove": "Remove {name}"
   }
 }

@@ -2,6 +2,7 @@
 // The JSON contract is backend/src/modules/attendee/API.md (Role 2). Every call goes through the
 // shared apiFetch (CLAUDE.md rule 9), which sends the session cookie and unwraps ok()/fail().
 import { apiFetch, type ApiResult } from '@/lib/api';
+import type { EventFile } from '@/lib/files';
 
 export type Venue = { id: string; name: string; building: string | null; location: string | null };
 export type Category = { id: string; name: string };
@@ -23,7 +24,8 @@ export type AttendeeEvent = {
   isFull: boolean;
 };
 
-export type EventDetails = AttendeeEvent & { attachments: string[] };
+/** files: what the organizer attached (programme, poster...) - download with fileUrl(id). */
+export type EventDetails = AttendeeEvent & { attachments: string[]; files: EventFile[] };
 
 export type BookingStatus = 'CONFIRMED' | 'CANCELLED';
 export type EventStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
