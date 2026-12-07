@@ -745,6 +745,7 @@
     "INVALID_LOCALE": "That language is not supported.",
     "SESSION_NOT_FOUND": "This conversation has ended. Start a new one.",
     "CHATBOT_UNAVAILABLE": "The assistant is not available right now. Please try again later.",
+    "CHATBOT_BUSY": "Sanad is a bit swamped right now - try again in a minute.",
     "ANALYTICS_UNAVAILABLE": "Predictions are not available right now.",
     "ALREADY_CHECKED_IN": "You have already been checked in at the door, so this booking can no longer be cancelled",
     "TOO_MANY_ATTEMPTS": "Too many wrong passwords for this account. Wait 15 minutes, then try again.",
@@ -1004,24 +1005,44 @@
     }
   },
   "Assistant": {
-    "open": "Open the AI assistant",
-    "title": "Campus assistant",
-    "subtitle": "Ask about upcoming events",
+    "open": "Open Sanad, the AI assistant",
+    "title": "Sanad",
+    "subtitle": "Your University of Hail events buddy",
     "newChat": "New conversation",
-    "close": "Close the assistant",
-    "welcome": "Hi! I can tell you what is on around campus, when and where. What would you like to know?",
+    "close": "Close Sanad",
+    "welcome": "Hey there! I'm Sanad 👋 Ask me about any campus event or how to use the site - and I can even book you a seat.",
     "suggest": {
-      "week": "What events are on this week?",
-      "ai": "Are there any workshops about AI?",
-      "book": "How do I book a seat?"
+      "week": "What's on this week?",
+      "ai": "Anything about AI?",
+      "book": "Book me into the next event"
     },
     "you": "You",
-    "assistant": "Assistant",
-    "thinking": "Thinking…",
+    "assistant": "Sanad",
+    "thinking": "Sanad is typing…",
     "inputLabel": "Your message",
-    "placeholder": "Type your question…",
+    "placeholder": "Message Sanad…",
     "send": "Send",
-    "disclaimer": "Answers come from AI and can be wrong. Check the event page before you go."
+    "disclaimer": "Sanad is AI and can get things wrong - double-check the event page before you go.",
+    "action": {
+      "retry": "Try again",
+      "book": {
+        "label": "Book a seat",
+        "confirm": "Confirm booking",
+        "done": "Booked! Your ticket is in My bookings",
+        "open": "Open My bookings"
+      },
+      "waitlist": {
+        "label": "Waitlist - this event is full",
+        "confirm": "Join the waitlist",
+        "done": "You're on the waitlist - the next free seat is yours",
+        "open": "Open the event"
+      },
+      "cancel": {
+        "label": "Cancel a booking",
+        "confirm": "Confirm cancellation",
+        "done": "Booking cancelled"
+      }
+    }
   },
   "Recommendations": {
     "title": "Recommended for you",
