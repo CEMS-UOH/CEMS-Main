@@ -169,6 +169,8 @@
    ```
 5. بيانات تجريبية: `cd backend && npm run db:seed` (الفئات والقاعات وأول مشرف)، ثم
    `npm run db:seed:demo` (منظم تجريبي و4 فعاليات).
+   ولبيانات جامعة حائل (قاعات حقيقية، فعاليات حقيقية وأخرى نموذجية لكليات الحاسب والهندسة والطب والتربية،
+   مع بوستراتها): `npm run db:seed:uoh`. التفاصيل في أول `backend/prisma/seed-uoh.js`.
 
 **تحديث قاعدة البيانات** (للمسؤول عنها فقط): `cd backend && npm run prisma:deploy` يطبّق
 أي migration جديد. آخر migration: `20261128120000_add_event_files_settings_other_category`
