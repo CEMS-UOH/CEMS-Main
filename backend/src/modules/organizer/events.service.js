@@ -25,6 +25,7 @@ const EDITABLE_FIELDS = [
   'categoryId',
   'imageUrl',
   'attachments',
+  'customCategory',
 ];
 
 const NOT_FOUND = () => new HttpError(404, 'Event not found', 'EVENT_NOT_FOUND');
@@ -56,6 +57,18 @@ function checkDates(startsAt, endsAt, now = new Date()) {
   if (startsAt >= endsAt) {
     throw new HttpError(422, 'startsAt must be before endsAt', 'INVALID_DATES');
   }
+}
+
+/**
+ * "Other" needs the organizer's own name for it; any other category clears that name.
+ * Returns the value to store.
+ */
+function resolveCustomCategory(category, customCategory) {
+  if (!category.isOther) return null;
+  if (!customCategory) {
+    throw new HttpError(422, 'Name your category when you choose "Other"', 'CUSTOM_CATEGORY_REQUIRED');
+  }
+  return customCategory;
 }
 
 async function loadCategory(categoryId) {
@@ -111,10 +124,11 @@ async function createEvent({
   categoryId,
   imageUrl,
   attachments,
+  customCategory,
 }) {
   checkDates(startsAt, endsAt);
   await checkRequestLimit(organizerId);
-  await loadCategory(categoryId);
+  const category = await loadCategory(categoryId);
   const venue = await loadVenue(venueId);
   checkCapacity(capacity, venue, 0); // a brand new event has no bookings yet
 
@@ -129,6 +143,7 @@ async function createEvent({
       categoryId,
       imageUrl: imageUrl || null,
       attachments: attachments || [],
+      customCategory: resolveCustomCategory(category, customCategory),
       organizerId,
       status: 'PENDING',
     },
@@ -149,7 +164,8 @@ async function editEvent(organizerId, eventId, changes) {
   });
   if (!current || current.organizerId !== organizerId) throw NOT_FOUND();
 
-  if (!['PENDING', 'APPROVED'].includes(current.status)) {
+  // A rejected request can be fixed here, then sent again with POST /:id/resubmit.
+  if (!['PENDING', 'APPROVED', 'REJECTED'].includes(current.status)) {
     throw new HttpError(409, 'This event can no longer be edited', 'EVENT_NOT_EDITABLE');
   }
   if (current.startsAt <= new Date()) {
@@ -162,7 +178,12 @@ async function editEvent(organizerId, eventId, changes) {
 
   let venue = current.venue;
   if (has(changes, 'venueId')) venue = await loadVenue(changes.venueId);
-  if (has(changes, 'categoryId')) await loadCategory(changes.categoryId);
+  // The category (or its "Other" name) changed: work out the name to keep.
+  if (has(changes, 'categoryId') || has(changes, 'customCategory')) {
+    const category = has(changes, 'categoryId') ? await loadCategory(changes.categoryId) : current.category;
+    const typed = has(changes, 'customCategory') ? changes.customCategory : current.customCategory;
+    changes = { ...changes, customCategory: resolveCustomCategory(category, typed) };
+  }
 
   const nextCapacity = has(changes, 'capacity') ? changes.capacity : current.capacity;
   const confirmedBookings = await prisma.registration.count({
@@ -262,4 +283,121 @@ async function getOwnEvent(organizerId, eventId) {
   return toPublicEvent(publicFields);
 }
 
-module.exports = { createEvent, editEvent, deleteEvent, listOwnEvents, getOwnEvent };
+/** The organizer's own event, or not found (someone else's event looks the same as none). */
+async function loadOwn(organizerId, eventId, select) {
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { ...select, organizerId: true } });
+  if (!event || event.organizerId !== organizerId) throw NOT_FOUND();
+  return event;
+}
+
+/** A rejected request, fixed by the organizer, goes back to the admin as PENDING. */
+async function resubmitEvent(organizerId, eventId) {
+  const event = await loadOwn(organizerId, eventId, { status: true, startsAt: true });
+  if (event.status !== 'REJECTED') {
+    throw new HttpError(409, 'Only a rejected request can be sent again', 'EVENT_NOT_REJECTED');
+  }
+  if (event.startsAt <= new Date()) {
+    throw new HttpError(409, 'This event has already started', 'EVENT_ALREADY_STARTED');
+  }
+  await checkRequestLimit(organizerId);
+  const { count } = await prisma.event.updateMany({
+    where: { id: eventId, status: 'REJECTED' },
+    data: { status: 'PENDING', rejectionReason: null },
+  });
+  if (count === 0) throw new HttpError(409, 'Only a rejected request can be sent again', 'EVENT_NOT_REJECTED');
+  return getOwnEvent(organizerId, eventId);
+}
+
+// A message goes to every seat holder at once, so a slip of the finger must not become ten
+// notifications. Kept in memory (per server process): MESSAGE_LIMIT per event per day.
+const MESSAGE_LIMIT = 5;
+const MESSAGE_WINDOW_MS = 24 * 60 * 60 * 1000;
+const sentMessages = new Map(); // eventId -> [timestamps]
+
+/** Sends a notification to everyone holding a confirmed seat. Returns how many were sent. */
+async function messageAttendees(organizerId, eventId, text, now = new Date()) {
+  const event = await loadOwn(organizerId, eventId, { title: true, status: true, endsAt: true });
+  if (event.status !== 'APPROVED' || event.endsAt <= now) {
+    throw new HttpError(409, 'Messages can be sent for an approved event that has not ended', 'EVENT_NOT_MESSAGEABLE');
+  }
+  const recent = (sentMessages.get(eventId) || []).filter((t) => now - t < MESSAGE_WINDOW_MS);
+  if (recent.length >= MESSAGE_LIMIT) {
+    throw new HttpError(429, 'Too many messages for this event today', 'MESSAGE_LIMIT_REACHED');
+  }
+
+  const seats = await prisma.registration.findMany({
+    where: { eventId, status: 'CONFIRMED' },
+    select: { userId: true },
+  });
+  if (seats.length === 0) throw new HttpError(409, 'Nobody holds a seat yet', 'NO_ATTENDEES');
+
+  await prisma.notification.createMany({
+    data: seats.map(({ userId }) => ({ userId, type: 'EVENT_MESSAGE', title: event.title, body: text })),
+  });
+  sentMessages.set(eventId, [...recent, now]);
+  return { sent: seats.length };
+}
+
+/** Files can be added or removed while the event itself can still be edited. */
+async function assertFilesEditable(organizerId, eventId) {
+  const event = await loadOwn(organizerId, eventId, { status: true, startsAt: true });
+  if (!['PENDING', 'APPROVED', 'REJECTED'].includes(event.status) || event.startsAt <= new Date()) {
+    throw new HttpError(409, 'This event can no longer be edited', 'EVENT_NOT_EDITABLE');
+  }
+}
+
+/** The organizer dashboard's numbers, in one round of parallel queries. */
+async function organizerStats(organizerId, now = new Date()) {
+  const mine = { organizerId };
+  const ended = { organizerId, status: 'APPROVED', endsAt: { lte: now } };
+  const [byStatus, upcoming, confirmed, checkedIn, endedConfirmed, endedCheckedIn, ratings, next] =
+    await Promise.all([
+      prisma.event.groupBy({ by: ['status'], where: mine, _count: { _all: true } }),
+      prisma.event.count({ where: { organizerId, status: 'APPROVED', startsAt: { gt: now } } }),
+      prisma.registration.count({ where: { status: 'CONFIRMED', event: mine } }),
+      prisma.registration.count({ where: { status: 'CONFIRMED', checkedInAt: { not: null }, event: mine } }),
+      prisma.registration.count({ where: { status: 'CONFIRMED', event: ended } }),
+      prisma.registration.count({ where: { status: 'CONFIRMED', checkedInAt: { not: null }, event: ended } }),
+      prisma.feedback.aggregate({ where: { event: mine }, _avg: { rating: true }, _count: { _all: true } }),
+      prisma.event.findFirst({
+        where: { organizerId, status: 'APPROVED', startsAt: { gt: now } },
+        orderBy: { startsAt: 'asc' },
+        select: EVENT_SELECT,
+      }),
+    ]);
+  const count = (status) => byStatus.find((row) => row.status === status)?._count._all ?? 0;
+  const average = ratings._avg.rating;
+  return {
+    events: {
+      all: byStatus.reduce((sum, row) => sum + row._count._all, 0),
+      pending: count('PENDING'),
+      approved: count('APPROVED'),
+      rejected: count('REJECTED'),
+      cancelled: count('CANCELLED'),
+      upcoming,
+    },
+    bookings: { confirmed, checkedIn },
+    // Of the seats at events that are over, the share whose holder was checked in.
+    attendanceRate: endedConfirmed > 0 ? endedCheckedIn / endedConfirmed : null,
+    rating: { average: average === null ? null : Math.round(average * 10) / 10, count: ratings._count._all },
+    nextEvent: next ? toPublicEvent(next, now) : null,
+  };
+}
+
+module.exports = {
+  createEvent,
+  editEvent,
+  deleteEvent,
+  listOwnEvents,
+  getOwnEvent,
+  resubmitEvent,
+  messageAttendees,
+  assertFilesEditable,
+  organizerStats,
+  // Shared with the admin module (same rules when an admin edits any event).
+  checkDates,
+  checkCapacity,
+  loadCategory,
+  loadVenue,
+  resolveCustomCategory,
+};

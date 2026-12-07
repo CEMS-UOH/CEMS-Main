@@ -42,8 +42,10 @@ async function updateCategory(id, changes) {
 
 /** Blocked while any event still references this category - events.categoryId is required. */
 async function deleteCategory(id) {
-  const existing = await prisma.category.findUnique({ where: { id }, select: { id: true } });
+  const existing = await prisma.category.findUnique({ where: { id }, select: { id: true, isOther: true } });
   if (!existing) throw NOT_FOUND();
+  // Organizers need "Other" for anything new; it can be renamed but never removed.
+  if (existing.isOther) throw new HttpError(409, 'The Other category cannot be deleted', 'OTHER_CATEGORY_PROTECTED');
 
   const eventCount = await prisma.event.count({ where: { categoryId: id } });
   if (eventCount > 0) {
@@ -53,4 +55,38 @@ async function deleteCategory(id) {
   await prisma.category.delete({ where: { id } });
 }
 
-module.exports = { listCategories, createCategory, updateCategory, deleteCategory };
+/** Names organizers typed under "Other", with how many events use each, most used first. */
+async function listCustomNames() {
+  const rows = await prisma.event.groupBy({
+    by: ['customCategory'],
+    where: { category: { isOther: true }, customCategory: { not: null } },
+    _count: { _all: true },
+  });
+  return rows.map((r) => ({ name: r.customCategory, count: r._count._all })).sort((a, b) => b.count - a.count);
+}
+
+/**
+ * Turns a name typed under "Other" into a real category: creates it (or uses the category
+ * that already has that name) and moves every "Other" event with that name into it.
+ */
+async function promoteCustomName(name, description) {
+  return prisma.$transaction(async (tx) => {
+    const other = await tx.category.findFirst({ where: { isOther: true }, select: { id: true } });
+    if (!other) throw NOT_FOUND();
+    const existing = await tx.category.findFirst({ where: { name: { equals: name, mode: 'insensitive' } }, select: { id: true, isOther: true } });
+    if (existing?.isOther) throw NAME_TAKEN();
+    const category =
+      existing ?? (await tx.category.create({ data: { name, description: description || null }, select: { id: true } }));
+    const { count } = await tx.event.updateMany({
+      where: { categoryId: other.id, customCategory: { equals: name, mode: 'insensitive' } },
+      data: { categoryId: category.id, customCategory: null },
+    });
+    const full = await tx.category.findUnique({
+      where: { id: category.id },
+      select: { ...CATEGORY_SELECT, _count: { select: { events: true } } },
+    });
+    return { category: toPublicCategory(full), moved: count };
+  });
+}
+
+module.exports = { listCategories, createCategory, updateCategory, deleteCategory, listCustomNames, promoteCustomName };

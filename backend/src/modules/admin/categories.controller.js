@@ -79,4 +79,29 @@ async function remove(req, res, next) {
   }
 }
 
-module.exports = { list, create, update, remove };
+/** GET /api/admin/categories/custom - names typed under "Other". */
+async function custom(req, res, next) {
+  try {
+    return ok(res, { names: await categoriesService.listCustomNames() });
+  } catch (e) {
+    return next(e);
+  }
+}
+
+/** POST /api/admin/categories/promote { name, description? } */
+async function promote(req, res, next) {
+  const { name, description } = req.body || {};
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 60) {
+    return fail(res, 'name is required (max 60 characters)', 422, 'INVALID_NAME');
+  }
+  if (description !== undefined && description !== null && (typeof description !== 'string' || description.length > 300)) {
+    return fail(res, 'description must be at most 300 characters', 422, 'INVALID_DESCRIPTION');
+  }
+  try {
+    return ok(res, await categoriesService.promoteCustomName(name.trim(), description?.trim()), 201);
+  } catch (e) {
+    return next(e);
+  }
+}
+
+module.exports = { list, create, update, remove, custom, promote };

@@ -3,12 +3,15 @@
 // FR-19: event categories. A category that events still use cannot be deleted - the API
 // answers CATEGORY_HAS_EVENTS, and the list shows the usage count so that is no surprise.
 // Calls GET/POST /api/admin/categories and PATCH/DELETE /api/admin/categories/:id.
+// The "Other" category is kept (never deleted); names organizers typed under it are listed as
+// suggestions, and one click makes a suggestion a real category and moves its events into it
+// (GET /api/admin/categories/custom, POST /api/admin/categories/promote).
 import { useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Card from '@/components/Card';
 import FormMessage from '@/components/FormMessage';
 import Button from '@/components/Button';
-import { PlusIcon } from '@/components/Icons';
+import { PlusIcon, SparkIcon } from '@/components/Icons';
 import ConfirmAction from '../../../_dashboard/ui/ConfirmAction';
 import { TextField } from '@/components/FormField';
 import PageHeader from '@/components/PageHeader';
@@ -20,6 +23,8 @@ import {
   createCategory,
   deleteCategory,
   listCategories,
+  listCustomCategories,
+  promoteCategory,
   updateCategory,
 } from '../../_lib/admin-api';
 
@@ -51,6 +56,22 @@ export default function AdminCategoriesPage() {
   const [savingEdit, setSavingEdit] = useState(false);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const custom = useApiQuery('admin-custom-categories', listCustomCategories);
+  const [promoting, setPromoting] = useState<string | null>(null);
+
+  async function onPromote(customName: string) {
+    setNotice(null);
+    setPromoting(customName);
+    const result = await promoteCategory(customName);
+    setPromoting(null);
+    if (!result.ok) {
+      setNotice({ kind: 'error', text: errorMessage(result.code) });
+      return;
+    }
+    setNotice({ kind: 'success', text: t('promoted', { name: result.data.category.name, count: result.data.moved }) });
+    list.reload();
+    custom.reload();
+  }
 
   async function onAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -166,6 +187,41 @@ export default function AdminCategoriesPage() {
 
       {notice ? <FormMessage kind={notice.kind}>{notice.text}</FormMessage> : null}
 
+      {custom.data && custom.data.names.length > 0 ? (
+        <Card className="flex flex-col gap-4 border-accent/40 text-start">
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent-light text-accent-dark">
+              <SparkIcon className="size-5" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <h2 className="type-h3 text-text">{t('suggestions.title')}</h2>
+              <p className="text-sm text-text-muted">{t('suggestions.hint')}</p>
+            </div>
+          </div>
+          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+            {custom.data.names.map((item) => (
+              <li key={item.name} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <span className="flex min-w-0 flex-col">
+                  <span dir="auto" className="text-start text-sm font-medium text-text [overflow-wrap:anywhere]">
+                    {item.name}
+                  </span>
+                  <span className="text-xs text-text-muted">{t('suggestions.used', { count: item.count })}</span>
+                </span>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={promoting === item.name}
+                  disabled={promoting !== null}
+                  onClick={() => onPromote(item.name)}
+                >
+                  {promoting === item.name ? tCommon('saving') : t('suggestions.promote')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
       {list.loading ? (
         <LoadingState />
       ) : list.errorCode || !list.data ? (
@@ -225,8 +281,13 @@ export default function AdminCategoriesPage() {
                   className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-4 sm:px-6"
                 >
                   <div className="flex min-w-0 flex-col gap-1">
-                    <span className="text-sm font-medium text-text [overflow-wrap:anywhere]">
-                      {category.name}
+                    <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-text [overflow-wrap:anywhere]">
+                      {category.isOther ? t('otherName') : category.name}
+                      {category.isOther ? (
+                        <span className="rounded-full bg-accent-light px-2 py-0.5 text-xs font-medium text-accent-dark">
+                          {t('otherBadge')}
+                        </span>
+                      ) : null}
                     </span>
                     {category.description ? (
                       <span className="text-sm text-text-muted [overflow-wrap:anywhere]">
@@ -241,7 +302,9 @@ export default function AdminCategoriesPage() {
                     <Button variant="secondary" size="sm" onClick={() => startEdit(category)}>
                       {tCommon('edit')}
                     </Button>
-                    {category.eventCount > 0 ? (
+                    {category.isOther ? (
+                      <span className="text-xs text-text-muted">{t('otherKept')}</span>
+                    ) : category.eventCount > 0 ? (
                       <span className="text-xs text-text-muted">{t('inUse')}</span>
                     ) : (
                       <ConfirmAction

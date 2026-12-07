@@ -2,8 +2,11 @@
 // Every organizer query selects through these, so a column added to the schema later cannot
 // leak by accident. See API.md for the JSON contract.
 
+const { withDisplayCategory } = require('../../lib/eventCategory');
+const { FILE_SELECT } = require('../../lib/eventFiles');
+
 const VENUE_SELECT = { id: true, name: true, building: true, location: true, capacity: true };
-const CATEGORY_SELECT = { id: true, name: true, description: true };
+const CATEGORY_SELECT = { id: true, name: true, description: true, isOther: true };
 
 // Only CONFIRMED registrations hold a seat - a cancelled one frees it again.
 const SEATS_TAKEN = { _count: { select: { registrations: { where: { status: 'CONFIRMED' } } } } };
@@ -20,9 +23,12 @@ const EVENT_SELECT = {
   status: true,
   imageUrl: true,
   attachments: true,
+  customCategory: true,
+  rejectionReason: true,
   createdAt: true,
   updatedAt: true,
   category: { select: CATEGORY_SELECT },
+  files: { select: FILE_SELECT, orderBy: { createdAt: 'asc' } },
   venue: { select: VENUE_SELECT },
   ...SEATS_TAKEN,
 };
@@ -44,14 +50,18 @@ function toPublicEvent(event, now = new Date()) {
   const seatsTaken = _count.registrations;
   const seatsLeft = Math.max(0, event.capacity - seatsTaken);
   const notStarted = event.startsAt > now;
-  return {
+  return withDisplayCategory({
     ...rest,
     seatsTaken,
     seatsLeft,
     isFull: seatsLeft === 0,
-    canEdit: notStarted && ['PENDING', 'APPROVED'].includes(event.status),
+    // A rejected request can be fixed (edited) and sent again (resubmit).
+    canEdit: notStarted && ['PENDING', 'APPROVED', 'REJECTED'].includes(event.status),
     canDelete: notStarted && seatsTaken === 0,
-  };
+    canResubmit: notStarted && event.status === 'REJECTED',
+    // A message reaches the people holding a seat, until the event is over.
+    canMessage: event.status === 'APPROVED' && event.endsAt > now && seatsTaken > 0,
+  });
 }
 
 function toPublicAttendee(registration) {

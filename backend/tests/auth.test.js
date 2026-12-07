@@ -2,6 +2,8 @@
 // health.test.js - so these run with no database.
 jest.mock('../src/lib/prisma', () => ({
   user: { findUnique: jest.fn(), create: jest.fn() },
+  // Site settings (is sign-up open?) - no rows means every default, i.e. open.
+  siteSetting: { findMany: jest.fn() },
   $queryRaw: jest.fn(),
 }));
 

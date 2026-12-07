@@ -13,6 +13,7 @@ import ConfirmAction from '../../_dashboard/ui/ConfirmAction';
 import { SelectField } from '@/components/FormField';
 import { DATE_FORMAT } from '../../_dashboard/lib/campusTime';
 import { USER_ROLES, type UserRole } from '../../_dashboard/lib/types';
+import UserEditPanel from './UserEditPanel';
 
 export type UserAction = 'active' | 'role' | 'delete';
 
@@ -27,6 +28,8 @@ type Props = {
   onSetActive: (user: PublicUser, active: boolean) => void;
   onChangeRole: (user: PublicUser, role: UserRole) => void;
   onDelete: (user: PublicUser) => void;
+  /** After details or a password were saved from the edit panel. */
+  onEdited: (message: string) => void;
 };
 
 export default function UserRow({
@@ -36,6 +39,7 @@ export default function UserRow({
   onSetActive,
   onChangeRole,
   onDelete,
+  onEdited,
 }: Props) {
   const t = useTranslations('Admin.users');
   const tCommon = useTranslations('Dashboard');
@@ -47,9 +51,11 @@ export default function UserRow({
   const [draftRole, setDraftRole] = useState<UserRole>(user.role);
   const isBusy = busy !== null;
   const roleChanged = draftRole !== user.role;
+  const [editing, setEditing] = useState(false);
 
   return (
-    <li className={USER_ROW}>
+    <li>
+      <div className={USER_ROW}>
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="min-w-0 text-sm font-medium text-text [overflow-wrap:anywhere]">
@@ -89,9 +95,16 @@ export default function UserRow({
       </div>
 
       {isSelf ? (
-        <span aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="ghost" size="sm" aria-expanded={editing} onClick={() => setEditing((v) => !v)}>
+            {t('edit')}
+          </Button>
+        </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
+          <Button variant="ghost" size="sm" aria-expanded={editing} disabled={isBusy} onClick={() => setEditing((v) => !v)}>
+            {t('edit')}
+          </Button>
           <div className="w-36">
             <SelectField
               id={`role-${user.id}`}
@@ -133,6 +146,17 @@ export default function UserRow({
           />
         </div>
       )}
+      </div>
+      {editing ? (
+        <UserEditPanel
+          user={user}
+          onClose={() => setEditing(false)}
+          onDone={(message) => {
+            setEditing(false);
+            onEdited(message);
+          }}
+        />
+      ) : null}
     </li>
   );
 }
