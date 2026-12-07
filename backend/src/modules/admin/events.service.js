@@ -101,6 +101,12 @@ async function listEvents({ status, organizerId, page, limit }) {
 const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 const EDITABLE_FIELDS = ['title', 'description', 'startsAt', 'endsAt', 'capacity', 'categoryId', 'imageUrl', 'attachments', 'customCategory'];
 
+async function getEvent(eventId) {
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: EVENT_SELECT });
+  if (!event) throw NOT_FOUND();
+  return toPublicEvent(event);
+}
+
 async function assertExists(eventId) {
   const event = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true } });
   if (!event) throw NOT_FOUND();
@@ -145,4 +151,4 @@ async function editAnyEvent(eventId, changes) {
   return toPublicEvent(await prisma.event.update({ where: { id: eventId }, data, select: EVENT_SELECT }));
 }
 
-module.exports = { approveEvent, rejectEvent, deleteEvent, listEvents, editAnyEvent, assertExists };
+module.exports = { approveEvent, rejectEvent, deleteEvent, listEvents, editAnyEvent, assertExists, getEvent };

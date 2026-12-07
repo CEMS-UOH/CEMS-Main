@@ -87,6 +87,16 @@ async function remove(req, res, next) {
   }
 }
 
+/** GET /api/admin/events/:id - one event, for the admin's edit screen. */
+async function details(req, res, next) {
+  if (!isUuid(req.params.id)) return fail(res, 'Event not found', 404, 'EVENT_NOT_FOUND');
+  try {
+    return ok(res, { event: await eventsService.getEvent(req.params.id) });
+  } catch (e) {
+    return next(e);
+  }
+}
+
 /** PATCH /api/admin/events/:id - the admin edits any event, any status, any owner. */
 async function update(req, res, next) {
   if (!isUuid(req.params.id)) return fail(res, 'Event not found', 404, 'EVENT_NOT_FOUND');
@@ -142,4 +152,4 @@ async function deleteFile(req, res, next) {
   }
 }
 
-module.exports = { list, approve, reject, remove, update, bookings, uploadFile, deleteFile };
+module.exports = { list, approve, reject, remove, details, update, bookings, uploadFile, deleteFile };

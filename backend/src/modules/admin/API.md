@@ -146,6 +146,7 @@ apply.
 | Method | Path | What |
 |---|---|---|
 | GET | `/api/admin/overview` | Everything on the dashboard's first screen: `events`, `users`, `bookings`, `customCategories`, `recentBookings`, `recentUsers`, `nextEvents` |
+| GET | `/api/admin/events/:id` | One event (for the edit screen) |
 | PATCH | `/api/admin/events/:id` | Edit any event (same fields and rules as the organizer form; may correct a started event; status changes stay on approve/reject/delete) |
 | POST | `/api/admin/events/:id/reject` | Now takes `{ reason? }` (max 500): stored as `rejectionReason`, added to the organizer's notification |
 | POST/DELETE | `/api/admin/events/:id/files`, `/:id/files/:fileId` | Attach / remove files on any event (same rules as the organizer's) |

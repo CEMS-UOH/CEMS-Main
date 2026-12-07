@@ -292,6 +292,10 @@ export default function AdminUsersPage() {
                     runAction(u, 'role', () => changeUserRole(u.id, nextRole), t('roleSaved'))
                   }
                   onDelete={(u) => runAction(u, 'delete', () => deleteUser(u.id), t('deleted'))}
+                  onEdited={(message) => {
+                    setNotice({ kind: 'success', text: message });
+                    list.reload();
+                  }}
                 />
               ))}
             </ul>

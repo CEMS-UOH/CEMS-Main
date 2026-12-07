@@ -1,22 +1,18 @@
 'use client';
 
 // Approve / reject / delete an event, shared by the admin overview and the events screen so
-// both report progress and failures identically.
+// both report progress and failures identically. Reject first asks for the reason (the
+// organizer reads it): run(event, 'reject') opens the dialog, and the page renders
+// <RejectDialog {...moderation.rejectDialog} />.
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ApiResult } from '@/lib/api';
 import type { AdminEvent } from '../../_dashboard/lib/types';
 import { useDashboardError } from '../../_dashboard/lib/useDashboardError';
 import type { EventAction } from '../_ui/AdminEventCard';
-import { approveEvent, deleteEvent, rejectEvent } from './admin-api';
+import { approveEvent, deleteEvent, rejectEventWithReason } from './admin-api';
 
 export type Notice = { kind: 'success' | 'error'; text: string };
-
-const requestFor: Record<EventAction, (id: string) => Promise<ApiResult<unknown>>> = {
-  approve: approveEvent,
-  reject: rejectEvent,
-  delete: deleteEvent,
-};
 
 /** `onChanged` runs after anything that may have changed the list, so the caller can reload. */
 export function useEventModeration(onChanged: () => void) {
@@ -24,12 +20,14 @@ export function useEventModeration(onChanged: () => void) {
   const errorMessage = useDashboardError();
   const [busy, setBusy] = useState<{ id: string; action: EventAction } | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [rejecting, setRejecting] = useState<AdminEvent | null>(null);
 
-  async function run(event: AdminEvent, action: EventAction) {
+  async function perform(event: AdminEvent, action: EventAction, request: () => Promise<ApiResult<unknown>>) {
     setNotice(null);
     setBusy({ id: event.id, action });
-    const result = await requestFor[action](event.id);
+    const result = await request();
     setBusy(null);
+    setRejecting(null);
 
     if (!result.ok) {
       const { code } = result;
@@ -42,10 +40,26 @@ export function useEventModeration(onChanged: () => void) {
     onChanged();
   }
 
+  function run(event: AdminEvent, action: EventAction) {
+    if (action === 'reject') {
+      setRejecting(event); // the reason comes first
+      return;
+    }
+    perform(event, action, () => (action === 'approve' ? approveEvent(event.id) : deleteEvent(event.id)));
+  }
+
   return {
     notice,
     run,
     /** The action running for this event id, or null. */
     busyFor: (id: string): EventAction | null => (busy?.id === id ? busy.action : null),
+    rejectDialog: {
+      event: rejecting,
+      busy: Boolean(rejecting && busy?.id === rejecting.id),
+      onCancel: () => setRejecting(null),
+      onConfirm: (reason: string) => {
+        if (rejecting) perform(rejecting, 'reject', () => rejectEventWithReason(rejecting.id, reason));
+      },
+    },
   };
 }

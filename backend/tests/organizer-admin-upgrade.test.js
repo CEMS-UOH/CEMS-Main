@@ -440,6 +440,14 @@ describe('PATCH /api/admin/events/:id', () => {
     expect(promoteFromWaitlist).toHaveBeenCalledWith(prisma, EVENT_ID);
   });
 
+  it('GET returns one event for the edit screen', async () => {
+    prisma.event.findUnique.mockResolvedValueOnce(adminEvent({ category: other, customCategory: 'Art exhibition' }));
+    const res = await request(app).get(url).set('Cookie', sessionFor(admin));
+    expect(res.status).toBe(200);
+    expect(res.body.data.event.category.name).toBe('Art exhibition');
+    expect(res.body.data.event.confirmedBookings).toBe(0);
+  });
+
   it('is for admins only', async () => {
     const res = await request(app).patch(url).set('Cookie', sessionFor(organizer)).send({ title: 'x' });
     expect(res.status).toBe(403);
