@@ -1,4 +1,4 @@
-# Chatbot API: AI assistant (FR-23)
+# Chatbot API: AI assistant "Sanad" (FR-23)
 
 The JSON contract between the backend (Role 3) and any frontend that embeds the chat widget.
 Every response uses the standard envelope from `backend/src/lib/response.js`:
@@ -24,7 +24,7 @@ directly** - only this backend endpoint does (CLAUDE.md rule 9).
 
 | Method and path | Success `data` |
 |---|---|
-| `POST /api/chatbot` body `{ message, sessionId?, locale? }` | `201 { sessionId: string, reply: string }` |
+| `POST /api/chatbot` body `{ message, sessionId?, locale? }` | `201 { sessionId: string, reply: string, actions: ChatAction[] }` |
 
 ```ts
 type ChatRequest = {
@@ -33,7 +33,22 @@ type ChatRequest = {
   locale?: 'ar' | 'en'; // omit to auto-detect from the message's script
 };
 
-type ChatResponse = { sessionId: string; reply: string };
+type ChatResponse = { sessionId: string; reply: string; actions: ChatAction[] };
+
+// Something Sanad PREPARED for the user to confirm with a button (Attendee accounts only).
+// Nothing has happened yet: the button calls the normal attendee endpoint -
+//   BOOK     -> POST /api/attendee/bookings { eventId }
+//   WAITLIST -> POST /api/attendee/events/:eventId/waitlist
+//   CANCEL   -> POST /api/attendee/bookings/:bookingId/cancel
+type ChatAction = {
+  type: 'BOOK' | 'WAITLIST' | 'CANCEL';
+  eventId: string;
+  bookingId?: string; // CANCEL only
+  title: string;
+  startsAt: string;   // ISO
+  when: string;       // startsAt written out in campus time, in the request's language
+  venue: string | null;
+};
 ```
 
 - Omitting `sessionId` starts a new conversation (a new `ChatSession` row) and returns its id -
@@ -50,6 +65,26 @@ type ChatResponse = { sessionId: string; reply: string };
   the chat API keeps no history itself; ours lives in the `ChatSession` table.
 - Event times are given to the model in campus time (Asia/Riyadh, UTC+3).
 
+## Sanad: persona, scope and tools (Leader decision 2026-12-07)
+
+- The assistant is called **Sanad (سند)**: fun and warm, casual Saudi colloquial in Arabic,
+  casual English in English. Its personality, scope and rules live in code only
+  (`buildSystemPrompt` in `chatbot.service.js`) - deliberately NOT editable from the admin
+  settings.
+- Scope: SCEMS and how to use it (for every role), the listed events, and campus life around
+  them. University facts it was not given (fees, admission, timetables) -> "not sure, see
+  uoh.edu.sa". Anything else is declined in one light sentence.
+- For **Attendee** accounts the model gets three tools (`chatbot.tools.js`): `my_bookings`,
+  `propose_booking`, `propose_cancel`. None of them changes anything - they check that the
+  action is possible right now and return a `ChatAction`, shown as a card with a confirm
+  button. Pressing it is what books or cancels, through the normal endpoints and all their
+  checks. Organizers and Admins get no tools (seats are for Attendee accounts).
+- At most 4 model calls per message and 3 actions per reply. Only the text turns are stored
+  in the `ChatSession`.
+- Groq's free tier allows **8,000 tokens per minute** for the whole account; one message is
+  about 2,000 tokens (a booking takes two calls). On HTTP 429 the backend waits once if Groq
+  asks for 8 seconds or less, otherwise it answers `503 CHATBOT_BUSY`.
+
 ## Error codes (add these to `frontend/messages/{ar,en}.json` under `Errors`)
 
 | Code | Status | When |
@@ -57,6 +92,7 @@ type ChatResponse = { sessionId: string; reply: string };
 | `INVALID_MESSAGE` | 422 | missing, blank, or over 2000 characters |
 | `INVALID_LOCALE` | 422 | `locale` is present but not `"ar"` or `"en"` |
 | `SESSION_NOT_FOUND` | 404 | malformed, unknown, or someone else's `sessionId` |
+| `CHATBOT_BUSY` | 503 | Groq's per-minute limit is used up - try again in a minute |
 | `CHATBOT_UNAVAILABLE` | 503 | `GROQ_API_KEY` missing, or the Groq call failed/timed out/returned nothing usable - never a crash |
 
 The existing `UNAUTHENTICATED` (401) also applies. There is no `FORBIDDEN` (403) case - every

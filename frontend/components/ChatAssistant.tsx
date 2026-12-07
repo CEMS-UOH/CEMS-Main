@@ -1,23 +1,26 @@
 'use client';
 
-// The AI assistant (FR-23): a round button in the bottom corner of every signed-in screen that
-// opens a small chat panel. The assistant knows the upcoming approved events and answers in
-// the page's language (the backend tells it which).
+// The AI assistant "Sanad" (FR-23): a round button in the bottom corner of every signed-in
+// screen that opens a small chat panel. Sanad knows the upcoming approved events and the whole
+// site, and answers in the page's language (the backend tells it which). For an Attendee it can
+// also prepare a booking, a waitlist place or a cancellation, shown as a card with a confirm
+// button under its reply (ChatActionCard) - nothing happens until that button is pressed.
 //
 // The conversation survives moving between pages and a reload of the tab (sessionStorage,
 // per user), and is gone when the tab is closed. "New conversation" starts over.
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { CHAT_MESSAGE_MAX, sendChatMessage, type ChatTurn } from '@/lib/chatbot';
+import { CHAT_MESSAGE_MAX, sendChatMessage, type ChatAction, type ChatTurn } from '@/lib/chatbot';
 import { useApiError } from '@/lib/useApiError';
 import Button from './Button';
+import ChatActionCard from './ChatActionCard';
 import { ChatIcon, CloseIcon, SendIcon, SpinnerIcon } from './Icons';
 import { FOCUS_RING } from './styles';
 
 type Stored = { sessionId?: string; turns: ChatTurn[] };
 
 // Error codes of POST /api/chatbot. Their texts live under "Errors" in messages/*.json.
-const CHAT_CODES = ['INVALID_MESSAGE', 'INVALID_LOCALE', 'SESSION_NOT_FOUND', 'CHATBOT_UNAVAILABLE'];
+const CHAT_CODES = ['INVALID_MESSAGE', 'INVALID_LOCALE', 'SESSION_NOT_FOUND', 'CHATBOT_UNAVAILABLE', 'CHATBOT_BUSY'];
 
 const storageKey = (userId: string) => `scems:chat:${userId}`;
 
@@ -106,10 +109,36 @@ export default function ChatAssistant({ userId }: { userId: string }) {
     }
     const next: Stored = {
       sessionId: result.data.sessionId,
-      turns: [...withQuestion.turns, { role: 'assistant', content: tidy(result.data.reply) }],
+      turns: [
+        ...withQuestion.turns,
+        {
+          role: 'assistant',
+          content: tidy(result.data.reply),
+          ...(result.data.actions?.length ? { actions: result.data.actions } : {}),
+        },
+      ],
     };
     setChat(next);
     save(userId, next);
+  }
+
+  /** Remember what happened when a confirm button was pressed. */
+  function recordResult(turnIndex: number, actionIndex: number, outcome: NonNullable<ChatAction['result']>) {
+    setChat((current) => {
+      const next: Stored = {
+        ...current,
+        turns: current.turns.map((turn, i) =>
+          i === turnIndex && turn.actions
+            ? {
+                ...turn,
+                actions: turn.actions.map((a, j) => (j === actionIndex ? { ...a, result: outcome } : a)),
+              }
+            : turn,
+        ),
+      };
+      save(userId, next);
+      return next;
+    });
   }
 
   function startOver() {
@@ -195,18 +224,24 @@ export default function ChatAssistant({ userId }: { userId: string }) {
               </div>
             ) : (
               chat.turns.map((turn, i) => (
-                <p
-                  key={i}
-                  dir="auto"
-                  className={`max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-line [overflow-wrap:anywhere] ${
-                    turn.role === 'user'
-                      ? 'self-end bg-primary text-on-fill'
-                      : 'self-start bg-background text-text'
-                  }`}
-                >
-                  <span className="sr-only">{turn.role === 'user' ? t('you') : t('assistant')}: </span>
-                  {turn.content}
-                </p>
+                <Fragment key={i}>
+                  <p
+                    dir="auto"
+                    className={`max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-line [overflow-wrap:anywhere] ${
+                      turn.role === 'user' ? 'self-end bg-primary text-on-fill' : 'self-start bg-background text-text'
+                    }`}
+                  >
+                    <span className="sr-only">{turn.role === 'user' ? t('you') : t('assistant')}: </span>
+                    {turn.content}
+                  </p>
+                  {turn.actions?.map((action, j) => (
+                    <ChatActionCard
+                      key={`${action.type}:${action.eventId}`}
+                      action={action}
+                      onResult={(outcome) => recordResult(i, j, outcome)}
+                    />
+                  ))}
+                </Fragment>
               ))
             )}
             {sending ? (

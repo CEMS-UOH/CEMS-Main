@@ -31,6 +31,7 @@ async function send(req, res, next) {
   try {
     const result = await chatbotService.sendMessage({
       userId: req.user.id,
+      role: req.user.role,
       sessionId,
       message: trimmed,
       locale: locale || detectLocale(trimmed),
