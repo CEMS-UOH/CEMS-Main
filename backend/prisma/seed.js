@@ -12,14 +12,17 @@ const bcrypt = require('bcryptjs');
 const prisma = require('../src/lib/prisma');
 const { bcryptRounds } = require('../src/config/env');
 
+// Category names are in Arabic, the site's main language (Leader decision 2026-12-07).
+// `legacy` is the English name earlier seeds used: an existing row with that name is renamed
+// in place, so the events filed under it keep their category.
 const CATEGORIES = [
-  { name: 'Workshop', description: 'Hands-on practical sessions' },
-  { name: 'Seminar', description: 'Talks and presentations' },
-  { name: 'Competition', description: 'Contests and challenges' },
-  { name: 'Cultural', description: 'Cultural and social events' },
-  { name: 'Sports', description: 'Sporting events and tournaments' },
-  // The one 'Other' category: an organizer who picks it names their own category.
-  { name: 'Other', description: 'Anything that fits no other category - the organizer names it', isOther: true },
+  { name: 'ورشة عمل', legacy: 'Workshop', description: 'جلسات تطبيقية عملية' },
+  { name: 'ندوة', legacy: 'Seminar', description: 'محاضرات وعروض تقديمية' },
+  { name: 'مسابقة', legacy: 'Competition', description: 'مسابقات وتحديات' },
+  { name: 'ثقافية', legacy: 'Cultural', description: 'فعاليات ثقافية واجتماعية' },
+  { name: 'رياضية', legacy: 'Sports', description: 'فعاليات وبطولات رياضية' },
+  // The one "Other" category: an organizer who picks it names their own category.
+  { name: 'أخرى', legacy: 'Other', description: 'ما لا يندرج تحت أي تصنيف آخر - يكتب المنظم اسمه', isOther: true },
 ];
 
 const VENUES = [
@@ -30,9 +33,17 @@ const VENUES = [
 
 async function seedCategories() {
   let created = 0;
-  for (const c of CATEGORIES) {
+  let renamed = 0;
+  for (const { legacy, ...c } of CATEGORIES) {
     // Category.name is @unique, so upsert is naturally idempotent.
-    const before = await prisma.category.findUnique({ where: { name: c.name } });
+    let before = await prisma.category.findUnique({ where: { name: c.name } });
+    if (!before && legacy) {
+      const old = await prisma.category.findUnique({ where: { name: legacy } });
+      if (old) {
+        before = await prisma.category.update({ where: { id: old.id }, data: { name: c.name } });
+        renamed += 1;
+      }
+    }
     await prisma.category.upsert({
       where: { name: c.name },
       update: { description: c.description, ...(c.isOther ? { isOther: true } : {}) },
@@ -40,7 +51,7 @@ async function seedCategories() {
     });
     if (!before) created += 1;
   }
-  console.log(`categories: ${created} created, ${CATEGORIES.length - created} already present`);
+  console.log(`categories: ${created} created, ${renamed} renamed to Arabic, ${CATEGORIES.length - created - renamed} already present`);
 }
 
 async function seedVenues() {
