@@ -1,5 +1,6 @@
 // HTTP layer for FR-01 / FR-02. All request validation happens HERE (CLAUDE.md rule 5).
 const { ok, fail } = require('../../lib/response');
+const { getSettings } = require('../../lib/settings');
 const {
   isEmail,
   normalizeEmail,
@@ -48,6 +49,15 @@ async function register(req, res, next) {
   }
   if (!SELF_REGISTER_ROLES.includes(role)) {
     return fail(res, 'Choose Attendee or Organizer', 422, 'INVALID_ROLE');
+  }
+
+  // The admin can close sign-up from the dashboard (site settings), per role.
+  try {
+    const settings = await getSettings();
+    const open = role === 'ORGANIZER' ? settings.organizerRegistrationOpen : settings.attendeeRegistrationOpen;
+    if (!open) return fail(res, 'Registration is closed for now', 403, 'REGISTRATION_CLOSED');
+  } catch (e) {
+    return next(e);
   }
 
   // An Organizer leaves contact details for the Admin who will review their event requests:

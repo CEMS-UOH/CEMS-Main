@@ -28,6 +28,9 @@ export type ApiResult<T> =
 // the session cookie, e.g. app.<domain> and api.<domain> with COOKIE_DOMAIN set).
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
 
+/** The full address of an API path, for plain links (file downloads) that are not a fetch. */
+export const apiUrl = (path: string) => `${API_URL}${path}`;
+
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<ApiResult<T>> {
   let res: Response;
 

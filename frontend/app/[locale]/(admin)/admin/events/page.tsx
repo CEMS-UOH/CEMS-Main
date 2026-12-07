@@ -15,6 +15,7 @@ import { useApiQuery } from '../../../_dashboard/lib/useApiQuery';
 import { listEvents } from '../../_lib/admin-api';
 import { useEventModeration } from '../../_lib/useEventModeration';
 import AdminEventCard from '../../_ui/AdminEventCard';
+import RejectDialog from '../../_ui/RejectDialog';
 
 const PAGE_SIZE = 10;
 
@@ -89,6 +90,8 @@ export default function AdminEventsPage() {
           />
         </>
       )}
+
+      <RejectDialog {...moderation.rejectDialog} />
     </>
   );
 }

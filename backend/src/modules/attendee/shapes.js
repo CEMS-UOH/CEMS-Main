@@ -2,8 +2,11 @@
 // Every attendee query selects through these, so a column added to the schema later
 // (e.g. an organizer's email) can never leak by accident. See API.md for the JSON contract.
 
+const { withDisplayCategory } = require('../../lib/eventCategory');
+const { FILE_SELECT } = require('../../lib/eventFiles');
+
 const VENUE_SELECT = { id: true, name: true, building: true, location: true };
-const CATEGORY_SELECT = { id: true, name: true };
+const CATEGORY_SELECT = { id: true, name: true, isOther: true };
 
 // Only CONFIRMED bookings hold a seat - a cancelled booking frees it again.
 const SEATS_TAKEN = { _count: { select: { registrations: { where: { status: 'CONFIRMED' } } } } };
@@ -17,6 +20,7 @@ const EVENT_SELECT = {
   capacity: true,
   status: true,
   imageUrl: true,
+  customCategory: true,
   category: { select: CATEGORY_SELECT },
   venue: { select: VENUE_SELECT },
   // Never the organizer's email - attendees only need to know who runs the event.
@@ -24,7 +28,13 @@ const EVENT_SELECT = {
   ...SEATS_TAKEN,
 };
 
-const EVENT_DETAILS_SELECT = { ...EVENT_SELECT, attachments: true };
+// The event page also lists the organizer's files (names and sizes; the bytes are downloaded
+// separately from /api/files/:id).
+const EVENT_DETAILS_SELECT = {
+  ...EVENT_SELECT,
+  attachments: true,
+  files: { select: FILE_SELECT, orderBy: { createdAt: 'asc' } },
+};
 
 const BOOKING_SELECT = {
   id: true,
@@ -40,6 +50,7 @@ const BOOKING_SELECT = {
       endsAt: true,
       status: true,
       imageUrl: true,
+      customCategory: true,
       category: { select: CATEGORY_SELECT },
       venue: { select: VENUE_SELECT },
     },
@@ -51,7 +62,7 @@ function toPublicEvent(event) {
   const { _count, ...rest } = event;
   const seatsTaken = _count.registrations;
   const seatsLeft = Math.max(0, event.capacity - seatsTaken);
-  return { ...rest, seatsTaken, seatsLeft, isFull: seatsLeft === 0 };
+  return withDisplayCategory({ ...rest, seatsTaken, seatsLeft, isFull: seatsLeft === 0 });
 }
 
 /**
@@ -62,6 +73,7 @@ function toPublicBooking(booking, now = new Date()) {
   const confirmed = booking.status === 'CONFIRMED';
   return {
     ...booking,
+    event: withDisplayCategory(booking.event),
     qrCode: confirmed ? booking.qrCode : null,
     canCancel: confirmed && !booking.checkedInAt && booking.event.startsAt > now,
   };

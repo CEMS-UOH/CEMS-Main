@@ -1,15 +1,17 @@
 'use client';
 
-// FR-11: edit the organizer's own event (only PENDING/APPROVED, only before it starts - the
-// API reports that as `canEdit`). Calls GET /api/organizer/events/:id, GET categories,
+// FR-11: edit the organizer's own event (PENDING/APPROVED, or REJECTED to fix it - only before
+// it starts; the API reports that as `canEdit`). A rejected request shows the admin's reason,
+// and saving sends it back for approval (POST .../resubmit). Calls GET /api/organizer/events/:id, GET categories,
 // GET venues, PATCH /api/organizer/events/:id.
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import Card from '@/components/Card';
 import FormMessage from '@/components/FormMessage';
 import { Link } from '@/i18n/navigation';
 import type { ApiResult } from '@/lib/api';
-import { BackIcon } from '@/components/Icons';
+import { AlertIcon, BackIcon } from '@/components/Icons';
 import { TEXT_LINK } from '@/components/styles';
 import PageHeader from '@/components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../../../../../_dashboard/ui/States';
@@ -19,6 +21,8 @@ import {
   getMyEvent,
   listCategories,
   listVenues,
+  organizerFilesApi,
+  resubmitEvent,
   updateEvent,
 } from '../../../../_lib/organizer-api';
 import EventForm from '../../../../_ui/EventForm';
@@ -51,7 +55,7 @@ export default function EditEventPage() {
   const t = useTranslations('Organizer.form');
   const tNav = useTranslations('Organizer');
 
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<'saved' | 'resubmitted' | null>(null);
   const query = useApiQuery(`organizer-edit:${id}`, () => loadEditData(id));
 
   const backLink = (
@@ -77,17 +81,37 @@ export default function EditEventPage() {
         <EmptyState title={t('notEditable')} />
       ) : (
         <>
-          {saved ? <FormMessage kind="success">{t('saved')}</FormMessage> : null}
+          {saved ? <FormMessage kind="success">{saved === 'resubmitted' ? t('resubmitted') : t('saved')}</FormMessage> : null}
+          {query.data.event.status === 'REJECTED' ? (
+            <Card className="flex gap-3 border-danger/30 bg-danger-light text-start">
+              <AlertIcon className="mt-0.5 size-5 shrink-0 text-danger" />
+              <div className="flex min-w-0 flex-col gap-1">
+                <h2 className="font-bold text-danger">{tNav('rejectedTitle')}</h2>
+                <p className="text-sm text-text [overflow-wrap:anywhere]">
+                  {query.data.event.rejectionReason ?? tNav('noReason')}
+                </p>
+                <p className="text-sm text-text-muted">{t('fixAndResubmit')}</p>
+              </div>
+            </Card>
+          ) : null}
           <EventForm
+            key={query.data.event.status}
             initial={query.data.event}
             categories={query.data.categories}
             venues={query.data.venues}
-            submitLabel={t('submitEdit')}
-            onSubmit={(input) => {
-              setSaved(false);
-              return updateEvent(id, input);
+            filesApi={organizerFilesApi}
+            submitLabel={query.data.event.status === 'REJECTED' ? t('submitResubmit') : t('submitEdit')}
+            onSubmit={async (input) => {
+              setSaved(null);
+              const result = await updateEvent(id, input);
+              // Fixed: send the request back to the admin straight away.
+              if (!result.ok || query.data?.event.status !== 'REJECTED') return result;
+              return resubmitEvent(id);
             }}
-            onSuccess={() => setSaved(true)}
+            onSuccess={() => {
+              setSaved(query.data?.event.status === 'REJECTED' ? 'resubmitted' : 'saved');
+              query.reload();
+            }}
           />
         </>
       )}

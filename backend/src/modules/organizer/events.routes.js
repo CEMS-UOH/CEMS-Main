@@ -15,5 +15,9 @@ router.get('/:id/attendees', attendeesController.list);
 router.post('/:id/check-in', checkinController.byCode);
 router.post('/:id/attendees/:registrationId/check-in', checkinController.byId);
 router.get('/:id/feedback', feedbackController.list);
+router.post('/:id/resubmit', eventsController.resubmit);
+router.post('/:id/message', eventsController.message);
+router.post('/:id/files', eventsController.uploadFile);
+router.delete('/:id/files/:fileId', eventsController.deleteFile);
 
 module.exports = router;

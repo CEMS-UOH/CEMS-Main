@@ -1,6 +1,7 @@
 // Every organizer call, through the shared apiFetch (never a bare fetch - CLAUDE.md rule 9).
 // Contract: backend/src/modules/organizer/API.md.
 import { apiFetch, type ApiResult } from '@/lib/api';
+import { filesApiFor } from '@/lib/files';
 import { toQuery } from '../../_dashboard/lib/query';
 import type {
   Attendee,
@@ -9,6 +10,7 @@ import type {
   EventInput,
   EventStatus,
   OrganizerEvent,
+  OrganizerStats,
   Pagination,
   Venue,
 } from '../../_dashboard/lib/types';
@@ -118,6 +120,24 @@ export const listEventFeedback = (id: string, params: { page?: number; limit?: n
   apiFetch<{ summary: FeedbackSummary; feedback: EventFeedback[]; pagination: Pagination }>(
     `${BASE}/events/${encodeURIComponent(id)}/feedback${toQuery(params)}`
   );
+
+/** GET /api/organizer/stats - the numbers at the top of the dashboard. */
+export const getOrganizerStats = () => apiFetch<OrganizerStats>(`${BASE}/stats`);
+
+/** POST /api/organizer/events/:id/resubmit - a rejected request, fixed, goes back to the admin. */
+export const resubmitEvent = (id: string) =>
+  apiFetch<{ event: OrganizerEvent }>(`${BASE}/events/${encodeURIComponent(id)}/resubmit`, { method: 'POST' });
+
+/** POST /api/organizer/events/:id/message - a notification to everyone holding a seat. */
+export const MESSAGE_MAX = 500;
+export const messageAttendees = (id: string, message: string) =>
+  apiFetch<{ sent: number }>(`${BASE}/events/${encodeURIComponent(id)}/message`, {
+    method: 'POST',
+    body: JSON.stringify({ message }),
+  });
+
+/** Files on the organizer's own events (lib/files.ts). */
+export const organizerFilesApi = filesApiFor(BASE);
 
 /** GET /api/organizer/venues */
 export const listVenues = () => apiFetch<{ venues: Venue[] }>(`${BASE}/venues`);

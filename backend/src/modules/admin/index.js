@@ -15,4 +15,16 @@ router.use('/categories', require('./categories.routes'));
 router.use('/broadcast', require('./broadcast.routes'));
 router.use('/analytics', require('../analytics'));
 
+// The dashboard: overview numbers, halls, any booking, and the site settings.
+const dashboard = require('./dashboard.controller');
+const venues = require('./venues.controller');
+router.get('/overview', dashboard.overview);
+router.get('/settings', dashboard.readSettings);
+router.put('/settings', dashboard.writeSettings);
+router.post('/bookings/:id/cancel', dashboard.cancelBooking);
+router.get('/venues', venues.list);
+router.post('/venues', venues.create);
+router.patch('/venues/:id', venues.update);
+router.delete('/venues/:id', venues.remove);
+
 module.exports = router;

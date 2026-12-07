@@ -192,3 +192,39 @@ booking does not block deletion.
 | `CHECK_IN_CLOSED` | 409 | the event is not APPROVED, or has already ended |
 
 The existing `UNAUTHENTICATED` (401) and `FORBIDDEN` (403, for Attendees and Admins) also apply.
+
+---
+
+## Upgrade: files, "Other" category, resubmission, messages, stats
+
+### Files attached to an event
+`POST /api/organizer/events/:id/files` - body `{ fileName, mimeType, data }` (`data` = the file in base64).
+Allowed: PDF, PNG, JPG, WEBP, DOCX, PPTX, XLSX - the type must match the file's own first bytes.
+Limits come from the admin's site settings (defaults: 3 files per event, 5 MB each).
+Only while the event can be edited (PENDING / APPROVED / REJECTED, not started).
+`201 { file: { id, fileName, mimeType, size, createdAt } }`.
+Errors: `FILE_TYPE_NOT_ALLOWED` 422, `INVALID_FILE` 422, `FILE_TOO_LARGE` 413, `FILE_LIMIT_REACHED` 409, `EVENT_NOT_EDITABLE` 409.
+
+`DELETE /api/organizer/events/:id/files/:fileId` - `200 { deleted: true }`, `FILE_NOT_FOUND` 404.
+
+Every event now carries `files: [{ id, fileName, mimeType, size, createdAt }]`. Download: `GET /api/files/:id`
+(public for APPROVED events; otherwise only the event's organizer and admins).
+
+### "Other" category
+Categories carry `isOther`. When `categoryId` is the "Other" category, `customCategory` (max 60) is required
+(`CUSTOM_CATEGORY_REQUIRED` 422); for any other category it is cleared. Events show the typed name as
+`category.name`, and keep it in `customCategory`.
+
+### Rejection reason and resubmission
+Events carry `rejectionReason` (set by the admin). A REJECTED event can be edited (`canEdit`) and sent back:
+`POST /api/organizer/events/:id/resubmit` -> status PENDING, reason cleared. Errors: `EVENT_NOT_REJECTED` 409,
+`EVENT_ALREADY_STARTED` 409, `PENDING_LIMIT_REACHED` 409. Events carry `canResubmit`.
+
+### Message to attendees
+`POST /api/organizer/events/:id/message` `{ message }` (1-500 chars) -> an `EVENT_MESSAGE` notification to every
+confirmed seat holder. `200 { sent }`. APPROVED events that have not ended only (`EVENT_NOT_MESSAGEABLE` 409),
+`NO_ATTENDEES` 409, at most 5 per event per day (`MESSAGE_LIMIT_REACHED` 429). Events carry `canMessage`.
+
+### Dashboard numbers
+`GET /api/organizer/stats` -> `{ events: { all, pending, approved, rejected, cancelled, upcoming },
+bookings: { confirmed, checkedIn }, attendanceRate (0..1 | null), rating: { average | null, count }, nextEvent | null }`.

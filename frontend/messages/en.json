@@ -159,12 +159,18 @@
     "newEvent": "New event",
     "backToEvents": "Back to my events",
     "statsLabel": "Event totals",
-    "listLabel": "Event list",
+    "listLabel": "My events",
     "stats": {
       "total": "All events",
       "pending": "Awaiting approval",
       "approved": "Approved",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "label": "Your numbers",
+      "upcoming": "Upcoming events",
+      "seats": "Seats booked",
+      "attendance": "Turned up",
+      "rating": "{count, plural, =0 {Average rating} one {Average rating (# rating)} other {Average rating (# ratings)}}",
+      "next": "Next event"
     },
     "emptyTitle": "You have no events yet",
     "emptyBody": "Create your first event. An admin reviews it before attendees can see it.",
@@ -209,8 +215,27 @@
         "capacityVenue": "This venue holds up to {capacity, number}",
         "capacityBooked": "{count, number} seats are already booked",
         "url": "Use links that start with http:// or https://",
-        "attachmentsMax": "Add up to 10 links"
-      }
+        "attachmentsMax": "Add up to 10 links",
+        "customCategory": "Name your category.",
+        "customCategoryLength": "Use 60 characters or fewer."
+      },
+      "sections": {
+        "about": "About the event",
+        "when": "When and where",
+        "category": "Category",
+        "media": "Picture and files"
+      },
+      "categoryHint": "Nothing fits? Choose “Other” and name it.",
+      "otherCategory": "Other (name it)",
+      "customCategory": "Category name",
+      "customCategoryHint": "Shown on the event, e.g. “Art exhibition”. Up to 60 characters.",
+      "mediaHint": "A programme, poster or slides help people decide to come.",
+      "capacityBookedHint": "{count, plural, one {# seat is already booked - seats cannot go below that.} other {# seats are already booked - seats cannot go below that.}}",
+      "uploadingFiles": "Uploading files…",
+      "filesFailed": "The event was saved, but these files could not be uploaded: {names}. Add them again from Edit.",
+      "resubmitted": "Saved and sent to the admin again.",
+      "fixAndResubmit": "Change what the admin asked for, then save to send the request again.",
+      "submitResubmit": "Save and send again"
     },
     "attendeesPage": {
       "title": "Attendees",
@@ -285,6 +310,23 @@
       "emptyTitle": "No ratings yet",
       "emptyNotEnded": "Attendees can rate the event once it ends.",
       "emptyEnded": "No attendee has rated this event yet."
+    },
+    "rejectedTitle": "Why the request was rejected",
+    "noReason": "The admin did not give a reason.",
+    "fixAndResubmit": "Fix and send again",
+    "filesCount": "{count, plural, one {# file} other {# files}}",
+    "messageAttendees": "Message attendees",
+    "message": {
+      "title": "Message attendees",
+      "to": "{count, plural, one {Goes to # person} other {Goes to # people}} holding a seat at “{title}”, as a notification.",
+      "label": "Message",
+      "hint": "{used, number} / {max, number} characters. For example: the hall changed, what to bring.",
+      "close": "Close",
+      "cancel": "Cancel",
+      "send": "Send",
+      "sending": "Sending…",
+      "empty": "Write the message first.",
+      "sent": "{count, plural, one {The message reached # person.} other {The message reached # people.}}"
     }
   },
   "Admin": {
@@ -294,11 +336,13 @@
       "users": "Users",
       "categories": "Categories",
       "broadcast": "Broadcast",
-      "analytics": "Analytics"
+      "analytics": "Analytics",
+      "venues": "Halls",
+      "settings": "Settings"
     },
     "overview": {
-      "title": "Overview",
-      "subtitle": "What needs your attention across the platform.",
+      "title": "Dashboard",
+      "subtitle": "Everything happening on the site, and every part of it you can change.",
       "statsLabel": "Platform totals",
       "stats": {
         "pending": "Awaiting approval",
@@ -308,7 +352,67 @@
       },
       "pendingTitle": "Events awaiting approval",
       "pendingEmpty": "Nothing is waiting for approval.",
-      "viewAllEvents": "View all events"
+      "viewAllEvents": "View all events",
+      "nextTitle": "Next events",
+      "nextEmpty": "No approved events coming up.",
+      "edit": "Edit",
+      "bookings": "Bookings",
+      "seats": "{taken, number} / {capacity, number}",
+      "attention": {
+        "label": "Needs your attention",
+        "pending": "{count, plural, one {# request is waiting for approval} other {# requests are waiting for approval}}",
+        "custom": "{count, plural, one {# new category name to review} other {# new category names to review}}",
+        "inactive": "{count, plural, one {# account is disabled} other {# accounts are disabled}}",
+        "allClear": "All clear - nothing is waiting for you."
+      },
+      "numbers": {
+        "label": "Site numbers",
+        "upcoming": "Upcoming events",
+        "attendees": "Attendees",
+        "bookingsWeek": "Bookings this week",
+        "checkInRate": "Checked in",
+        "line": "{events, number} events in all ({approved, number} approved) · {organizers, number} organizers · {bookings, number} seats booked"
+      },
+      "activity": {
+        "label": "Latest activity",
+        "bookings": "Latest bookings",
+        "users": "New accounts",
+        "noBookings": "No bookings yet.",
+        "noUsers": "No accounts yet.",
+        "booked": "{name} booked a seat",
+        "cancelled": "{name} cancelled"
+      },
+      "manage": {
+        "title": "Manage the site",
+        "events": {
+          "title": "Events",
+          "body": "Approve, reject with a reason, edit any event, its bookings."
+        },
+        "users": {
+          "title": "Users",
+          "body": "Accounts, roles, details, new passwords."
+        },
+        "venues": {
+          "title": "Halls",
+          "body": "Where events happen and how many seats each has."
+        },
+        "categories": {
+          "title": "Categories",
+          "body": "The list organizers choose from, and names from “Other”."
+        },
+        "broadcast": {
+          "title": "Announcement",
+          "body": "A notification to every user."
+        },
+        "analytics": {
+          "title": "Analytics",
+          "body": "Bookings, attendance, ratings, predictions."
+        },
+        "settings": {
+          "title": "Settings",
+          "body": "Sign-up on/off, file limits, the site banner."
+        }
+      }
     },
     "events": {
       "title": "Events",
@@ -326,7 +430,9 @@
         "approve": "The event was approved.",
         "reject": "The event was rejected.",
         "delete": "The event was deleted."
-      }
+      },
+      "filesCount": "{count, plural, one {# file} other {# files}}",
+      "bookingsLink": "Bookings"
     },
     "users": {
       "title": "Users",
@@ -362,7 +468,8 @@
       "deleted": "The account was deleted.",
       "v": {
         "nameLength": "Use 120 characters or fewer"
-      }
+      },
+      "edit": "Edit"
     },
     "categories": {
       "title": "Categories",
@@ -377,7 +484,17 @@
       "empty": "There are no categories yet.",
       "usedBy": "Events using it: {count}",
       "inUse": "In use, cannot be deleted",
-      "deleteConfirm": "Delete this category?"
+      "deleteConfirm": "Delete this category?",
+      "promoted": "“{name}” is now a category; {count, plural, =0 {no events were moved} one {# event moved into it} other {# events moved into it}}.",
+      "suggestions": {
+        "title": "Suggested from “Other”",
+        "hint": "Names organizers typed when nothing fit. Make one a real category and its events move into it.",
+        "used": "{count, plural, one {used by # event} other {used by # events}}",
+        "promote": "Make it a category"
+      },
+      "otherName": "Other",
+      "otherBadge": "the organizer names it",
+      "otherKept": "Always kept"
     },
     "broadcast": {
       "title": "Broadcast",
@@ -447,6 +564,118 @@
         "row": "{booked, number} booked now · about {expected, number} expected · about {attend, number} expected to attend · {capacity, number} seats",
         "retry": "Try again"
       }
+    },
+    "reject": {
+      "title": "Reject this request",
+      "close": "Close",
+      "reason": "Reason (the organizer will read it)",
+      "hint": "Say what to change so they can fix it and send it again - e.g. the hall is taken that day.",
+      "cancel": "Cancel",
+      "confirm": "Reject",
+      "rejecting": "Rejecting…"
+    },
+    "editEvent": {
+      "title": "Edit event",
+      "back": "Back to events",
+      "owner": "Organized by {name}. Your changes apply right away.",
+      "saved": "The event was saved.",
+      "submit": "Save changes"
+    },
+    "bookings": {
+      "title": "Bookings",
+      "back": "Back to events",
+      "summary": "{confirmed, number} of {capacity, number} seats taken · {checkedIn, number} checked in",
+      "cancelled": "{name}'s booking was cancelled and they were notified.",
+      "empty": "No bookings yet.",
+      "colName": "Name",
+      "colEmail": "Email",
+      "colStatus": "Status",
+      "colBooked": "Booked",
+      "checkedIn": "Checked in",
+      "cancel": "Cancel booking",
+      "cancelConfirm": "Cancel {name}'s booking? They will be notified, and the seat goes to the waitlist.",
+      "cancelYes": "Yes, cancel",
+      "cancelling": "Cancelling…"
+    },
+    "venues": {
+      "title": "Halls",
+      "subtitle": "The places organizers choose from. An event can never have more seats than its hall.",
+      "add": "Add hall",
+      "addTitle": "New hall",
+      "create": "Add hall",
+      "created": "The hall was added.",
+      "editTitle": "Edit {name}",
+      "save": "Save",
+      "saved": "The hall was saved.",
+      "deleted": "The hall was deleted.",
+      "empty": "No halls yet. Add the first one.",
+      "noDetails": "No building or location given",
+      "seatsUnit": "seats",
+      "eventCount": "{count, plural, =0 {No events yet} one {# event} other {# events}}",
+      "deleteConfirm": "Delete this hall?",
+      "inUse": "Has events - cannot be deleted",
+      "name": "Name",
+      "capacity": "Seats",
+      "capacityHint": "The most seats any event here can have.",
+      "building": "Building (optional)",
+      "location": "Floor or location (optional)",
+      "v": {
+        "name": "Give the hall a name.",
+        "capacity": "Seats must be a whole number from 1."
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "subtitle": "Change how the site behaves - no code needed. Changes apply to everyone right away.",
+      "registration": {
+        "title": "Sign-up",
+        "hint": "Close sign-up for a role, e.g. outside the semester. People who already have an account can still sign in.",
+        "attendee": "New attendees can sign up",
+        "organizer": "New organizers can sign up"
+      },
+      "open": "Open",
+      "closed": "Closed",
+      "files": {
+        "title": "Event files",
+        "hint": "What organizers may attach to an event.",
+        "count": "Files per event",
+        "size": "Largest file (MB)",
+        "range": "From 1 to 10."
+      },
+      "banner": {
+        "title": "Announcement banner",
+        "hint": "A line across the top of every page, for everyone - a deadline, a big event, maintenance.",
+        "show": "Show the banner",
+        "on": "Visible to everyone",
+        "off": "Hidden",
+        "ar": "Text in Arabic",
+        "en": "Text in English",
+        "count": "{used, number} / {max, number}",
+        "preview": "Preview"
+      },
+      "save": "Save settings",
+      "reset": "Undo changes",
+      "saved": "Settings saved. They apply right away.",
+      "nothing": "Nothing changed.",
+      "v": {
+        "limits": "Files per event and file size must each be a whole number from 1 to 10.",
+        "banner": "Write the banner text, or turn the banner off."
+      }
+    },
+    "userEdit": {
+      "title": "Edit {name}",
+      "name": "Full name",
+      "email": "Email",
+      "phone": "Phone (optional)",
+      "organization": "Club or department (optional)",
+      "save": "Save details",
+      "saved": "{name}'s details were saved.",
+      "passwordTitle": "New password",
+      "passwordHint": "For someone who cannot sign in. Tell them the new password yourself.",
+      "newPassword": "New password (8 or more characters)",
+      "setPassword": "Set password",
+      "passwordShort": "Use 8 or more characters.",
+      "passwordSet": "A new password was set for {name}."
     }
   },
   "NotFound": {
@@ -522,7 +751,25 @@
     "EVENT_NOT_FULL": "Seats are still available - you can book one now.",
     "ALREADY_WAITLISTED": "You are already on the waitlist for this event.",
     "NOT_ON_WAITLIST": "You are not on this waitlist.",
-    "CERTIFICATE_NOT_FOUND": "This certificate does not exist or is no longer valid."
+    "CERTIFICATE_NOT_FOUND": "This certificate does not exist or is no longer valid.",
+    "FILE_TYPE_NOT_ALLOWED": "This kind of file is not allowed. Use PDF, images, Word, PowerPoint or Excel.",
+    "INVALID_FILE": "The file could not be read. Try choosing it again.",
+    "FILE_TOO_LARGE": "The file is too large.",
+    "FILE_LIMIT_REACHED": "This event already has the most files allowed.",
+    "FILE_NOT_FOUND": "That file no longer exists.",
+    "CUSTOM_CATEGORY_REQUIRED": "Name your category when you choose “Other”.",
+    "INVALID_CUSTOM_CATEGORY": "The category name can be at most 60 characters.",
+    "EVENT_NOT_REJECTED": "Only a rejected request can be sent again.",
+    "EVENT_NOT_MESSAGEABLE": "Messages can be sent for an approved event that has not ended.",
+    "NO_ATTENDEES": "Nobody holds a seat yet.",
+    "MESSAGE_LIMIT_REACHED": "You have sent the most messages allowed for this event today.",
+    "REGISTRATION_CLOSED": "Sign-up is closed for now. Try again later.",
+    "INVALID_REASON": "The reason can be at most 500 characters.",
+    "VENUE_NOT_FOUND": "That hall no longer exists.",
+    "VENUE_IN_USE": "Events are held in this hall, so it cannot be deleted.",
+    "VENUE_CAPACITY_BELOW_EVENTS": "An upcoming event in this hall has more seats than that.",
+    "OTHER_CATEGORY_PROTECTED": "The “Other” category cannot be deleted.",
+    "INVALID_SETTING": "One of the settings is not valid."
   },
   "AttendeeNav": {
     "productName": "Smart Campus Event Manager System",
@@ -610,7 +857,8 @@
     "notice": {
       "booked": "Your seat is booked. A confirmation was added to your notifications.",
       "cancelled": "Your booking was cancelled."
-    }
+    },
+    "files": "Files"
   },
   "Booking": {
     "checking": "Checking…",
@@ -891,5 +1139,22 @@
     "system": "same as device",
     "light": "light",
     "dark": "dark"
+  },
+  "Files": {
+    "label": "Files",
+    "limits": "{count, number} of {max, number} files · up to {size, number} MB each",
+    "choose": "Choose files",
+    "orDrop": "or drop them here",
+    "types": "PDF, images (PNG, JPG, WEBP), Word, PowerPoint, Excel",
+    "wrongType": "{name}: this kind of file is not allowed.",
+    "tooLarge": "{name} is larger than {max, number} MB.",
+    "tooMany": "An event can have at most {max, number} files.",
+    "pending": "uploads when you save",
+    "uploading": "uploading…",
+    "remove": "Remove {name}"
+  },
+  "Banner": {
+    "label": "Announcement",
+    "close": "Hide this announcement"
   }
 }

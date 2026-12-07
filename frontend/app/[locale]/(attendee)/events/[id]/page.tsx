@@ -5,7 +5,9 @@
 // POST /bookings/:id/cancel.
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { fileKind, fileUrl, formatBytes } from '@/lib/files';
+import { DownloadIcon } from '@/components/Icons';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import FormMessage from '@/components/FormMessage';
@@ -14,7 +16,7 @@ import { bookEvent, getEvent, listBookings, type Booking, type EventDetails } fr
 import { useEventDates } from '../../_lib/format';
 import { bookingAction, findBookingForEvent, seatsTone, type BookingAction } from '../../_lib/rules';
 import { useSession } from '../../_lib/session';
-import { TEXT_LINK } from '@/components/styles';
+import { FOCUS_RING, TEXT_LINK } from '@/components/styles';
 import { useAttendeeError } from '../../_lib/useAttendeeError';
 import { useQuery } from '../../_lib/useQuery';
 import { CategoryBadge, SeatsBadge } from '../../_ui/Badges';
@@ -33,6 +35,7 @@ const RELOAD_EVENT_CODES = ['EVENT_FULL', 'BOOKING_CLOSED', 'EVENT_NOT_FOUND'];
 export default function EventDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations('EventDetails');
+  const locale = useLocale();
   const errorMessage = useAttendeeError();
   const { session, refresh } = useSession();
 
@@ -199,6 +202,37 @@ export default function EventDetailsPage() {
             </h2>
             <p className="max-w-prose whitespace-pre-line text-base text-text">{event.description}</p>
           </section>
+
+          {event.files.length > 0 ? (
+            <section aria-labelledby="files-title" className="flex flex-col gap-3 text-start">
+              <h2 id="files-title" className="type-h2 text-text">
+                {t('files')}
+              </h2>
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {event.files.map((file) => (
+                  <li key={file.id} className="flex min-w-0">
+                    <a
+                      href={fileUrl(file.id)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`group flex w-full items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5 shadow-[var(--shadow-card)] transition-[border-color,box-shadow] duration-150 hover:border-primary/40 hover:shadow-[var(--shadow-card-hover)] ${FOCUS_RING}`}
+                    >
+                      <span className="grid h-10 w-12 shrink-0 place-items-center rounded-md bg-primary-light text-xs font-bold text-primary-dark">
+                        {fileKind(file.fileName)}
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span dir="auto" className="truncate text-start text-sm font-medium text-text group-hover:text-primary">
+                          {file.fileName}
+                        </span>
+                        <span className="text-xs text-text-muted tabular-nums">{formatBytes(file.size, locale)}</span>
+                      </span>
+                      <DownloadIcon className="size-5 shrink-0 text-primary" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           {event.attachments.length > 0 ? (
             <section aria-labelledby="attachments-title" className="flex flex-col gap-3 text-start">

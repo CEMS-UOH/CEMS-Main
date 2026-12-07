@@ -2,6 +2,7 @@
 // Leader decision, NOT the Anthropic Claude API named in the original CLAUDE.md. See CLAUDE.md.
 // OWNER: Role 3. Input is already validated by the controller.
 const prisma = require('../../lib/prisma');
+const { categoryName } = require('../../lib/eventCategory');
 const { HttpError } = require('../../lib/response');
 const { groqApiKey, groqModel } = require('../../config/env');
 const { askAssistant, AssistantError } = require('./groq');
@@ -20,12 +21,17 @@ async function loadUpcomingEvents() {
       title: true,
       startsAt: true,
       venue: { select: { name: true } },
-      category: { select: { name: true } },
+      customCategory: true,
+      category: { select: { name: true, isOther: true } },
     },
     orderBy: { startsAt: 'asc' },
     take: MAX_EVENTS_IN_PROMPT,
   });
-  return events.map((e) => ({ ...e, title: e.title.slice(0, MAX_EVENT_TITLE_LENGTH) }));
+  return events.map(({ customCategory, ...e }) => ({
+    ...e,
+    title: e.title.slice(0, MAX_EVENT_TITLE_LENGTH),
+    category: { name: categoryName(e.category, customCategory) },
+  }));
 }
 
 // Event times are written out for the model in campus time (Asia/Riyadh, UTC+3) and already in

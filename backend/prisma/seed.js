@@ -18,6 +18,8 @@ const CATEGORIES = [
   { name: 'Competition', description: 'Contests and challenges' },
   { name: 'Cultural', description: 'Cultural and social events' },
   { name: 'Sports', description: 'Sporting events and tournaments' },
+  // The one 'Other' category: an organizer who picks it names their own category.
+  { name: 'Other', description: 'Anything that fits no other category - the organizer names it', isOther: true },
 ];
 
 const VENUES = [
@@ -33,7 +35,7 @@ async function seedCategories() {
     const before = await prisma.category.findUnique({ where: { name: c.name } });
     await prisma.category.upsert({
       where: { name: c.name },
-      update: { description: c.description },
+      update: { description: c.description, ...(c.isOther ? { isOther: true } : {}) },
       create: c,
     });
     if (!before) created += 1;

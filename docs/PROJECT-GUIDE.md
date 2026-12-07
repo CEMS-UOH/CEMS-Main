@@ -83,6 +83,11 @@
 | **تصدير Excel** | المنظم ينزّل قائمة المسجلين كملف ‎.xlsx حقيقي (عربي من اليمين، تواريخ قابلة للفرز) | نفس `GET .../attendees` | `/organizer/events/:id/attendees` |
 | **نشاطي** | أرقام الحاضر: الفعاليات اللي حضرها، الساعات، نسبة الحضور، رسم شهري، الفئات، الشهادات | نفس `GET /api/attendee/bookings` | `/activity` |
 | **الوضع الداكن** | زر في كل ترويسة: مثل الجهاز ← فاتح ← داكن. الشهادة ورموز QR تبقى بيضاء | — | كل الشاشات |
+| **ملفات الفعالية** | المنظم يرفق PDF أو صور أو Word أو PowerPoint أو Excel (الحد من الإعدادات: افتراضيًا 3 ملفات × 5 ميجا)، والحاضر ينزّلها | `POST/DELETE .../events/:id/files`، `GET /api/files/:id` | نموذج الفعالية وصفحتها |
+| **تصنيف «أخرى»** | المنظم يكتب اسم تصنيفه، والمشرف يحوّله لتصنيف رسمي بضغطة | `GET /api/admin/categories/custom`، `POST .../promote` | النموذج و `/admin/categories` |
+| **سبب الرفض وإعادة الإرسال** | المشرف يكتب السبب، والمنظم يعدّل ويرسل الطلب مرة ثانية | `POST .../reject` مع `reason`، `POST .../resubmit` | بطاقة الفعالية وصفحة التعديل |
+| **لوحة المنظم ورسالة للحضور** | أرقام المنظم والفعالية القادمة، وإشعار لكل من حجز | `GET /api/organizer/stats`، `POST .../message` | `/organizer` |
+| **لوحة تحكم المشرف** | ما يحتاج انتباهه، الأرقام، آخر النشاط، تعديل أي فعالية، حجوزاتها، القاعات، تعديل المستخدمين وكلمات المرور، الإعدادات (فتح/إغلاق التسجيل، حدود الملفات، شريط إعلان) | `/api/admin/overview`، `/venues`، `/settings`… | `/admin` وما تحته |
 
 التفاصيل الكاملة لكل endpoint (الأشكال، الأخطاء) في ملفات `API.md` داخل كل مجلد في
 `backend/src/modules/`.
@@ -116,7 +121,7 @@
 | `backend/src/modules/notifications` | صندوق الإشعارات لكل الأدوار |
 | `backend/src/modules/analytics` | الإحصائيات (FR-20) ونقل طلب التوقع لخدمة Python |
 | `backend/src/modules/chatbot` | المساعد الذكي (Groq) |
-| `backend/prisma/schema.prisma` | جداول قاعدة البيانات (10 جداول) |
+| `backend/prisma/schema.prisma` | جداول قاعدة البيانات (12 جدولًا) |
 | `analytics/app/model.py` | نموذج توقّع الحضور (مشروح خطوة بخطوة في أول الملف) |
 | `frontend/app/[locale]/…` | كل الشاشات، مقسّمة حسب الدور: `(attendee)`، `(organizer)`، `(admin)` |
 | `frontend/components` | المكونات المشتركة (الأزرار، البطاقات، الجرس، المساعد…) |
@@ -166,8 +171,8 @@
    `npm run db:seed:demo` (منظم تجريبي و4 فعاليات).
 
 **تحديث قاعدة البيانات** (للمسؤول عنها فقط): `cd backend && npm run prisma:deploy` يطبّق
-أي migration جديد. آخر migration: `20261124120000_add_waitlist_favorites_reminders`
-(جدولا قائمة الانتظار والمحفوظة، حقلا التذكير في الحجز، ونوعا إشعار جديدان) — طُبّق على قاعدة
+أي migration جديد. آخر migration: `20261128120000_add_event_files_settings_other_category`
+(جدولا ملفات الفعاليات والإعدادات، وتصنيف «أخرى»، وسبب الرفض) — طُبّق على قاعدة
 التطوير، ولازم يُطبَّق على أي قاعدة ثانية قبل تشغيل هذه الميزات.
 
 ---
@@ -176,7 +181,7 @@
 
 | الجزء | الأمر | العدد |
 |---|---|---|
-| الخادم (Jest + Supertest) | `cd backend && npm test` | 389 اختبار |
+| الخادم (Jest + Supertest) | `cd backend && npm test` | 443 اختبار |
 | شاشات الحاضر (node:test) | `cd frontend && npm run test:attendee` | 32 اختبار |
 | أدوات الواجهة: ملف Excel (node:test) | `cd frontend && npm run test:lib` | 7 اختبارات |
 | نموذج التحليلات (unittest) | `cd analytics && python -m unittest -v` | 7 اختبارات |

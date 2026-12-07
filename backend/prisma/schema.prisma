@@ -1,5 +1,5 @@
 // =====================================================================
-// SCEMS database schema - 8 entities
+// SCEMS database schema - 12 entities
 // OWNER: Role 2 (Backend + Database). Everyone else: ask Role 2 to change it.
 // After any change run:  npx prisma migrate dev --name <short_description>
 // =====================================================================
@@ -48,6 +48,8 @@ enum NotificationType {
   EVENT_REMINDER
   // A seat freed up and went to the first person on the waitlist.
   WAITLIST_PROMOTED
+  // A message from an event's organizer to everyone holding a seat.
+  EVENT_MESSAGE
 }
 
 // 1) Users - attendees (students, faculty, visitors), organizers, admins
@@ -95,6 +97,9 @@ model Category {
   id          String  @id @default(uuid())
   name        String  @unique
   description String?
+  // The one "Other" category: an organizer who picks it types their own name for it
+  // (Event.customCategory). The admin can later turn a name into a real category.
+  isOther     Boolean @default(false)
 
   events Event[]
 
@@ -103,17 +108,21 @@ model Category {
 
 // 4) Event
 model Event {
-  id          String      @id @default(uuid())
-  title       String
-  description String
-  startsAt    DateTime
-  endsAt      DateTime
-  capacity    Int
-  status      EventStatus @default(PENDING)
-  imageUrl    String?
-  attachments String[]    @default([])
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id              String      @id @default(uuid())
+  title           String
+  description     String
+  startsAt        DateTime
+  endsAt          DateTime
+  capacity        Int
+  status          EventStatus @default(PENDING)
+  imageUrl        String?
+  attachments     String[]    @default([])
+  // The name the organizer typed when the category is "Other" (Category.isOther); null otherwise.
+  customCategory  String?
+  // Why the admin rejected the request, shown to the organizer so they can fix and resubmit.
+  rejectionReason String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   organizerId String
   organizer   User     @relation("EventOrganizer", fields: [organizerId], references: [id])
@@ -126,6 +135,7 @@ model Event {
   feedbacks     Feedback[]
   waitlist      WaitlistEntry[]
   favoritedBy   Favorite[]
+  files         EventFile[]
 
   @@index([startsAt])
   @@index([status])
@@ -228,4 +238,34 @@ model Favorite {
   @@unique([userId, eventId])
   @@index([eventId])
   @@map("favorites")
+}
+
+// 11) EventFile - a file the organizer attached to an event (programme, poster, slides).
+//     Stored in the database itself: files are small (limits in SiteSetting) and this needs
+//     no separate storage service. The bytes are only ever read by the download endpoint -
+//     every other query selects the metadata alone.
+model EventFile {
+  id        String   @id @default(uuid())
+  fileName  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@map("event_files")
+}
+
+// 12) SiteSetting - what the admin can change without a code change (registration open or
+//     closed, file limits, a banner). One row per key; defaults live in src/lib/settings.js,
+//     so a missing row simply means "the default".
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("site_settings")
 }

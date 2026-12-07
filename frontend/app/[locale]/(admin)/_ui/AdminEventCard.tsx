@@ -5,7 +5,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import Card from '@/components/Card';
 import Button from '@/components/Button';
-import { CheckIcon } from '@/components/Icons';
+import { AlertIcon, CheckIcon, PaperclipIcon, TicketIcon } from '@/components/Icons';
 import { TEXT_LINK } from '@/components/styles';
 import ConfirmAction from '../../_dashboard/ui/ConfirmAction';
 import { Meta, MetaList } from '../../_dashboard/ui/Meta';
@@ -48,6 +48,13 @@ export default function AdminEventCard({
         <EventStatusBadge status={event.status} />
       </div>
 
+      {event.status === 'REJECTED' && event.rejectionReason ? (
+        <div className="flex gap-2 rounded-md bg-danger-light px-3 py-2 text-sm">
+          <AlertIcon className="mt-0.5 size-4 shrink-0 text-danger" />
+          <span className="text-text [overflow-wrap:anywhere]">{event.rejectionReason}</span>
+        </div>
+      ) : null}
+
       <MetaList>
         <Meta label={tCommon('organizer')}>
           {event.organizer.fullName}
@@ -80,6 +87,12 @@ export default function AdminEventCard({
           <span className="tabular-nums">
             {t('bookings', { count: event.confirmedBookings, capacity: event.capacity })}
           </span>
+          {event.files.length > 0 ? (
+            <span className="mt-0.5 flex items-center gap-1 text-xs text-text-muted">
+              <PaperclipIcon className="size-3.5" />
+              {t('filesCount', { count: event.files.length })}
+            </span>
+          ) : null}
         </Meta>
       </MetaList>
 
@@ -106,6 +119,12 @@ export default function AdminEventCard({
             </Button>
           </>
         ) : null}
+        <Button variant="ghost" size="sm" href={`/admin/events/${event.id}/edit`}>
+          {tCommon('edit')}
+        </Button>
+        <Button variant="ghost" size="sm" icon={<TicketIcon />} href={`/admin/events/${event.id}/bookings`}>
+          {t('bookingsLink')}
+        </Button>
         {allowDelete ? (
           <ConfirmAction
             label={tCommon('delete')}

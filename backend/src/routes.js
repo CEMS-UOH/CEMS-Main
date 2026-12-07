@@ -21,5 +21,16 @@ router.use('/api/admin', require('./modules/admin'));
 router.use('/api/chatbot', require('./modules/chatbot'));
 router.use('/api/notifications', require('./modules/notifications'));
 router.use('/api/certificates', require('./modules/certificates'));
+router.use('/api/files', require('./modules/files'));
+
+// Public site settings (the banner, whether sign-up is open) - what every visitor's UI needs.
+const { getSettings, publicSettings } = require('./lib/settings');
+router.get('/api/settings', async (req, res, next) => {
+  try {
+    return ok(res, { settings: publicSettings(await getSettings()) });
+  } catch (e) {
+    return next(e);
+  }
+});
 
 module.exports = router;

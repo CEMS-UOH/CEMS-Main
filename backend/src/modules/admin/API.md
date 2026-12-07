@@ -138,3 +138,26 @@ no active users - not an error).
 
 The existing `UNAUTHENTICATED` (401) and `FORBIDDEN` (403, for Attendees and Organizers) also
 apply.
+
+---
+
+## Upgrade: the admin dashboard
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/api/admin/overview` | Everything on the dashboard's first screen: `events`, `users`, `bookings`, `customCategories`, `recentBookings`, `recentUsers`, `nextEvents` |
+| GET | `/api/admin/events/:id` | One event (for the edit screen) |
+| PATCH | `/api/admin/events/:id` | Edit any event (same fields and rules as the organizer form; may correct a started event; status changes stay on approve/reject/delete) |
+| POST | `/api/admin/events/:id/reject` | Now takes `{ reason? }` (max 500): stored as `rejectionReason`, added to the organizer's notification |
+| POST/DELETE | `/api/admin/events/:id/files`, `/:id/files/:fileId` | Attach / remove files on any event (same rules as the organizer's) |
+| GET | `/api/admin/events/:id/bookings?status=&page=&limit=` | Every booking of an event, with `summary { confirmed, checkedIn }` |
+| POST | `/api/admin/bookings/:id/cancel` | Cancel a booking: tells the attendee, frees the seat for the waitlist. `ALREADY_CANCELLED`, `ALREADY_CHECKED_IN` 409 |
+| GET/POST/PATCH/DELETE | `/api/admin/venues`, `/api/admin/venues/:id` | Halls: `{ name, building?, location?, capacity }`. `VENUE_IN_USE`, `VENUE_CAPACITY_BELOW_EVENTS` 409 |
+| PATCH | `/api/admin/users/:id` | `{ fullName?, email?, phone?, organization? }`. `EMAIL_TAKEN` 409 |
+| POST | `/api/admin/users/:id/password` | `{ password }` (8+). Sets a new password |
+| GET | `/api/admin/categories/custom` | Names organizers typed under "Other", with counts |
+| POST | `/api/admin/categories/promote` | `{ name, description? }` -> makes it a real category and moves those events. The "Other" category itself cannot be deleted (`OTHER_CATEGORY_PROTECTED` 409) |
+| GET/PUT | `/api/admin/settings` | `attendeeRegistrationOpen`, `organizerRegistrationOpen`, `maxFilesPerEvent` (1-10), `maxFileSizeMB` (1-10), `bannerEnabled`, `bannerTextAr`, `bannerTextEn` (max 200). Partial PUT; bad keys/values -> `INVALID_SETTING` 422 |
+
+Public: `GET /api/settings` -> `{ attendeeRegistrationOpen, organizerRegistrationOpen, maxFilesPerEvent, maxFileSizeMB, banner: { ar, en } | null }`.
+Registration refuses a closed role with `REGISTRATION_CLOSED` 403.

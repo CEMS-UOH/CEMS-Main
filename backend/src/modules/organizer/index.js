@@ -9,6 +9,7 @@ const requireRole = require('../../middleware/requireRole');
 router.use(requireAuth, requireRole('ORGANIZER'));
 
 router.use('/events', require('./events.routes'));
+router.get('/stats', require('./events.controller').stats);
 router.use('/', require('./reference.routes'));
 
 module.exports = router;
