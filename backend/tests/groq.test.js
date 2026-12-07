@@ -1,6 +1,6 @@
 // Unit tests for the Groq HTTP client itself - the one place that would ever touch the real
 // network. global.fetch is mocked throughout; Groq is never called from tests.
-const { askAssistant, AssistantError } = require('../src/modules/chatbot/groq');
+const { askAssistant, chat, AssistantError } = require('../src/modules/chatbot/groq');
 
 const ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 const okResponseBody = (text = 'Hello!') => ({
@@ -119,5 +119,87 @@ describe('askAssistant (Groq)', () => {
 
     await expect(promise).rejects.toThrow(/timed out/);
     jest.useRealTimers();
+  });
+});
+
+describe('chat (Groq, with tools)', () => {
+  const TOOLS = [{ type: 'function', function: { name: 'my_bookings', parameters: { type: 'object', properties: {} } } }];
+  const call = (overrides = {}) =>
+    chat({ apiKey: 'test-key', model: 'openai/gpt-oss-120b', messages: [{ role: 'user', content: 'hi' }], tools: TOOLS, ...overrides });
+  const toolCall = { id: 'call-1', type: 'function', function: { name: 'my_bookings', arguments: '{}' } };
+
+  it('sends the tools with tool_choice auto and a low temperature', async () => {
+    global.fetch.mockResolvedValueOnce(jsonResponse(okResponseBody('Hi!')));
+    await call();
+    const body = JSON.parse(global.fetch.mock.calls[0][1].body);
+    expect(body.tools).toEqual(TOOLS);
+    expect(body.tool_choice).toBe('auto');
+    expect(body.temperature).toBe(0.5);
+    expect(body.include_reasoning).toBe(false);
+  });
+
+  it('sends no tool fields when there are no tools', async () => {
+    global.fetch.mockResolvedValueOnce(jsonResponse(okResponseBody('Hi!')));
+    await call({ tools: undefined });
+    const body = JSON.parse(global.fetch.mock.calls[0][1].body);
+    expect(body.tools).toBeUndefined();
+    expect(body.tool_choice).toBeUndefined();
+  });
+
+  it('returns the text and no tool calls for a normal answer', async () => {
+    global.fetch.mockResolvedValueOnce(jsonResponse(okResponseBody('  Hi!  ')));
+    await expect(call()).resolves.toEqual({ content: 'Hi!', toolCalls: [] });
+  });
+
+  it('returns the tool calls when the model calls a tool (content may be null)', async () => {
+    global.fetch.mockResolvedValueOnce(
+      jsonResponse({ choices: [{ finish_reason: 'tool_calls', message: { role: 'assistant', content: null, tool_calls: [toolCall] } }] })
+    );
+    await expect(call()).resolves.toEqual({ content: '', toolCalls: [toolCall] });
+  });
+
+  it('throws AssistantError when there is neither text nor a tool call', async () => {
+    global.fetch.mockResolvedValueOnce(jsonResponse({ choices: [{ finish_reason: 'length', message: { content: '' } }] }));
+    await expect(call()).rejects.toThrow(AssistantError);
+  });
+
+  it('throws AssistantError on an HTTP error, like askAssistant', async () => {
+    global.fetch.mockResolvedValueOnce(jsonResponse({ error: { message: 'bad' } }, false, 400));
+    await expect(call()).rejects.toThrow(AssistantError);
+  });
+});
+
+describe('Groq rate limit (HTTP 429)', () => {
+  const call = () => chat({ apiKey: 'k', model: 'openai/gpt-oss-120b', messages: [{ role: 'user', content: 'hi' }] });
+  const limited = (retryAfter) => ({
+    ok: false,
+    status: 429,
+    headers: { get: (h) => (h === 'retry-after' ? retryAfter : null) },
+    json: () => Promise.resolve({}),
+  });
+
+  it('waits the short time Groq asks for and tries once more', async () => {
+    global.fetch.mockResolvedValueOnce(limited('0')).mockResolvedValueOnce(jsonResponse(okResponseBody('Back!')));
+    await expect(call()).resolves.toEqual({ content: 'Back!', toolCalls: [] });
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up at once when the wait is long, flagging the error as rate limited', async () => {
+    global.fetch.mockResolvedValueOnce(limited('45'));
+    const err = await call().catch((e) => e);
+    expect(err).toBeInstanceOf(AssistantError);
+    expect(err.rateLimited).toBe(true);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not retry without a Retry-After header', async () => {
+    global.fetch.mockResolvedValueOnce(limited(null));
+    await expect(call()).rejects.toMatchObject({ rateLimited: true });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not flag other errors as rate limited', async () => {
+    global.fetch.mockResolvedValueOnce(jsonResponse({}, false, 500));
+    await expect(call()).rejects.toMatchObject({ rateLimited: false });
   });
 });
